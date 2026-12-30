@@ -4,7 +4,7 @@
   "id": "io.github.sav7ng.xxljob",
   "name": "XXL-JOB",
   "icon": "assets/plugin.svg",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "sav7ng",
   "description": "XXL-JOB 2.4.0 (2.3.x/3.x compatible) distributed task scheduler console and MCP bridge inside DBX: Dashboard, Jobs, Live Logs, Executors, GLUE Code, Users, and release orchestration primitives.",
   "source": "https://github.com/sav7ng/dbx-plugin-xxl-job",

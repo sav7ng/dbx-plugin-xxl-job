@@ -7,7 +7,7 @@
   "source": "https://github.com/sav7ng/dbx-plugin-xxl-job",
   "homepage": "https://github.com/sav7ng/dbx-plugin-xxl-job",
   "license": "Apache-2.0",
-  "releaseNotes": "v0.1.0: Initial release for XXL-JOB 2.4.0 (2.3.x/3.x compatible). Includes a zero-dependency Go Sidecar with session cookie auth, 302 auto-relogin, same-origin CheckRedirect, default https:443 with LAN-only HTTP warning, and redact-before-truncate secret protection; a React 18 + Ant Design 5 workbench with SWR cached Dashboard, Kuboard-style executor grid, Quartz 6/7-field Cron visual editor and cached next-run tips, bounded xxl_job_log queries, live incremental log tailing, DOMPurify + DOMParser SafeHtml, and luminance-guarded Light/Dark theme polarity; plus 27 MCP tools across 6 toolsets including 4 release orchestration primitives (check_executor_health, upsert_job, batch_job_action, trigger_and_wait).",
+  "releaseNotes": "v0.1.1: Upgrades the Dashboard Daily Trigger Trend chart to a zero-dependency smooth monotone SVG area line chart with light/dark theme adaptation, interactive crosshair & floating tooltip, series legend highlighting, and single-day/7d/30d support. Includes the full XXL-JOB 2.4.0 (2.3.x/3.x compatible) Go Sidecar, React 18 + Ant Design 5 workbench (SWR Dashboard, Kuboard-style executor grid, Quartz 6/7-field Cron editor & cached next-run tips, bounded xxl_job_log queries, live log tailing, SafeHtml), and 27 MCP tools across 6 toolsets including 4 release orchestration primitives.",
   "localizations": {
     "zh-CN": {
       "name": "XXL-JOB",
