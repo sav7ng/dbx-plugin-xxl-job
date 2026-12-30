@@ -15,6 +15,7 @@
 <br />
 <a href="https://dbxio.com">DBX 官网</a> ·
 <a href="https://github.com/t8y2/dbx-store">DBX 插件商店</a> ·
+<a href="#sav7ng-dbx-插件矩阵">sav7ng 插件矩阵</a> ·
 <a href="https://github.com/sav7ng/dbx-plugin-xxl-job/releases">Releases</a> ·
 <a href="https://github.com/sav7ng/dbx-plugin-xxl-job/issues">提交反馈</a>
 </p>
@@ -128,6 +129,20 @@
 - [x] **会话认证与协议兼容**：基于 `XXL_JOB_LOGIN_IDENTITY` Cookie 会话并兼容 3.x `/auth/doLogin` 回退，遇 `/toLogin` 302 在互斥锁保护下自动重登一次；统一 `Envelope` 解码兼容 2.x `ReturnT.content` 与 3.x `Response.data`，`FlexTime` 避免无时区时间偏移；优先使用 DBX 传入的 `runtime.host` / `runtime.port` 透明支持 SSH/代理隧道
 - [x] **生产日志索引优化**：针对大表 `xxl_job_log`，所有 `/joblog/pageList` 查询均强制携带受限 `filterTime` 命中 `I_trigger_time` 索引，结合 Dashboard SWR 缓存与解耦短窗口异步刷新显著降低超时风险
 - [x] **沙箱与安全加固**：默认 `https:443` 并提示内网 `http` 风险；HTTP 客户端强制同源 `CheckRedirect`（最多 10 跳），跨源跳转剥离敏感头并拒绝跟随；错误与 `stderr` 日志严格先 `Redact`（含运行时 `Set-Cookie`）再 `truncate`；前端采用 `MemoryRouter` 与相对路径 `base: "./"`，外部 HTML 经 `SafeHtml`（`dompurify` 3.5.2 + `DOMParser` + `new URL()` 严格白名单）清洗渲染
+
+## sav7ng DBX 插件矩阵
+
+`sav7ng` 出品的 DBX 插件遵循统一的设计与工程规范：**原生融合 DBX 浅/深色极简主题**、**纯 Go Native Sidecar 架构**、**最小权限分级的 MCP 工具集**，开箱即用并支持通过 AI 客户端跨插件联动编排，构建一站式研发协作与运维工作台。
+
+| Logo | 插件 | 适用平台 | 核心能力 | MCP 工具 | 状态 |
+| :---: | :--- | :--- | :--- | :---: | :---: |
+| <a href="https://github.com/sav7ng/dbx-plugin-zentao"><img src="https://raw.githubusercontent.com/sav7ng/dbx-plugin-zentao/main/assets/plugin.svg" width="32" height="32" alt="dbx-plugin-zentao" /></a> | **[dbx-plugin-zentao](https://github.com/sav7ng/dbx-plugin-zentao)** | ZenTao 20.4+ | 我的地盘、工作报告、消息中心、需求/项目/执行/任务工时、Bug 跟踪 | 40 | 已上架 DBX Store |
+| <a href="https://github.com/sav7ng/dbx-plugin-xxl-job"><img src="./assets/plugin.svg" width="32" height="32" alt="dbx-plugin-xxl-job" /></a> | **[dbx-plugin-xxl-job](https://github.com/sav7ng/dbx-plugin-xxl-job)**（当前项目） | XXL-JOB 2.3.x / 2.4.0 / 3.x | 可视化控制台、任务调度与实时日志查看、AI 发版编排 | 27 | 开源发布 |
+| 🧩 | **更多研发 / 运维插件** | — | 持续按同一视觉与 MCP 联动规范扩展 | — | Coming Soon |
+
+> **跨插件 AI 联动示例**：在 DBX AI 助手或 Claude Code / Cursor 中同时启用 `dbx-plugin-xxl-job` 与 `dbx-plugin-zentao` 后，可一句话串联**「查询禅道待处理任务 → 检查执行器健康度并触发/编排 XXL-JOB 任务、追踪实时日志 → 回写禅道任务状态、工时与今日工作日报」**。
+
+关注 [github.com/sav7ng](https://github.com/sav7ng) 获取后续同系列 DBX 插件更新。
 
 ## 本地开发与打包
 
