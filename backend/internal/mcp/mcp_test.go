@@ -296,3 +296,39 @@ func TestDashboardOverviewBoundsLogQueries(t *testing.T) {
 		t.Fatalf("expected running_logs skipped, got filterTime=%q", gotRun)
 	}
 }
+
+func TestListLogsDefaultsBoundedFilterTime(t *testing.T) {
+	var seenFilter atomic.Value
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = r.ParseForm()
+		switch r.URL.Path {
+		case "/xxl-job-admin/login":
+			http.SetCookie(w, &http.Cookie{Name: "XXL_JOB_LOGIN_IDENTITY", Value: "tok", Path: "/"})
+			_, _ = w.Write([]byte(`{"code":200}`))
+		case "/xxl-job-admin/joblog/pageList":
+			seenFilter.Store(r.FormValue("filterTime"))
+			_, _ = w.Write([]byte(`{"recordsTotal":0,"recordsFiltered":0,"data":[]}`))
+		}
+	}))
+	defer srv.Close()
+
+	client, err := xxljob.NewClient(xxljob.EndpointConfig{
+		BaseURL:  srv.URL + "/xxl-job-admin",
+		Username: "admin",
+		Password: "pw",
+		Timeout:  5 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := service.New(client)
+	res := Call(context.Background(), svc, "list_logs", map[string]any{"jobId": 334})
+	if isErr, _ := res["isError"].(bool); isErr {
+		t.Fatalf("list_logs error: %+v", res)
+	}
+	got, _ := seenFilter.Load().(string)
+	if !strings.Contains(got, " - ") {
+		t.Fatalf("expected bounded default filterTime ('start - end') on MCP list_logs, got %q", got)
+	}
+}

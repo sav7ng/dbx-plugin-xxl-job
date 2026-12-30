@@ -550,7 +550,7 @@ export const JobsPage: React.FC = () => {
       <Drawer
         open={Boolean(detailJob)}
         onClose={() => setDetailJob(null)}
-        width={620}
+        width={680}
         title={detailJob ? `#${detailJob.id} ${detailJob.jobDesc}` : ''}
         extra={
           detailJob && (
@@ -575,12 +575,43 @@ export const JobsPage: React.FC = () => {
         }
       >
         {detailJob && (
-          <Descriptions bordered size="small" column={2}>
-            <Descriptions.Item label="ID">{detailJob.id}</Descriptions.Item>
-            <Descriptions.Item label={t.status}><TriggerStatusTag status={detailJob.triggerStatus} locale={locale} /></Descriptions.Item>
-            <Descriptions.Item label={t.executor}>{executorMap[detailJob.jobGroup]?.title || `#${detailJob.jobGroup}`}</Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Author' : '负责人'}>{detailJob.author}</Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Schedule Type' : '调度类型'}>{formatEnumLabel(SCHEDULE_TYPES, detailJob.scheduleType, locale)}</Descriptions.Item>
+          <Descriptions
+            bordered
+            size="small"
+            column={2}
+            className={`xj-detail-descriptions${isEn ? ' xj-detail-descriptions--en' : ''}`}
+          >
+            <Descriptions.Item label="ID">
+              <CopyableId id={detailJob.id} />
+            </Descriptions.Item>
+            <Descriptions.Item label={t.status}>
+              <TriggerStatusTag status={detailJob.triggerStatus} locale={locale} />
+            </Descriptions.Item>
+            <Descriptions.Item label={t.executor}>
+              {(() => {
+                const exec = executorMap[detailJob.jobGroup];
+                if (!exec) return `#${detailJob.jobGroup}`;
+                return (
+                  <Space direction="vertical" size={0}>
+                    <span>{exec.title}</span>
+                    {exec.appname && (
+                      <Typography.Text type="secondary" className="mono-text" style={{ fontSize: 11.5 }}>
+                        {exec.appname}
+                      </Typography.Text>
+                    )}
+                  </Space>
+                );
+              })()}
+            </Descriptions.Item>
+            <Descriptions.Item label={isEn ? 'Author' : '负责人'}>
+              {detailJob.author || '-'}
+            </Descriptions.Item>
+            <Descriptions.Item label={isEn ? 'Schedule Type' : '调度类型'}>
+              {formatEnumLabel(SCHEDULE_TYPES, detailJob.scheduleType, locale)}
+            </Descriptions.Item>
+            <Descriptions.Item label={isEn ? 'Run Mode' : '运行模式'}>
+              {formatEnumLabel(GLUE_TYPES, detailJob.glueType, locale)}
+            </Descriptions.Item>
             <Descriptions.Item label={isEn ? 'Schedule Conf' : '调度配置'} span={2}>
               <Space direction="vertical" size={4} style={{ width: '100%' }}>
                 <Space wrap size={8}>
@@ -616,21 +647,59 @@ export const JobsPage: React.FC = () => {
                 </Typography.Text>
               </Space>
             </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Run Mode' : '运行模式'}>{formatEnumLabel(GLUE_TYPES, detailJob.glueType, locale)}</Descriptions.Item>
-            <Descriptions.Item label="JobHandler"><span className="mono-text">{detailJob.executorHandler || '-'}</span></Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Route Strategy' : '路由策略'}>{formatEnumLabel(ROUTE_STRATEGIES, detailJob.executorRouteStrategy, locale)}</Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Block Strategy' : '阻塞策略'}>{formatEnumLabel(BLOCK_STRATEGIES, detailJob.executorBlockStrategy, locale)}</Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Misfire Strategy' : '过期策略'}>{formatEnumLabel(MISFIRE_STRATEGIES, detailJob.misfireStrategy, locale)}</Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Timeout / Retry' : '超时 / 重试'}>{`${detailJob.executorTimeout}s / ${detailJob.executorFailRetryCount}`}</Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Child Job IDs' : '子任务 ID'} span={2}><span className="mono-text">{detailJob.childJobId || '-'}</span></Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Alarm Email' : '报警邮件'} span={2}>{detailJob.alarmEmail || '-'}</Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Task Parameter' : '任务参数'} span={2}>
-              <Typography.Text className="mono-text" style={{ whiteSpace: 'pre-wrap' }}>
-                {detailJob.executorParam || '-'}
-              </Typography.Text>
+            <Descriptions.Item label="JobHandler" span={2}>
+              {detailJob.executorHandler ? (
+                <Space size={6} style={{ alignItems: 'flex-start' }}>
+                  <span className="mono-text" style={{ overflowWrap: 'anywhere' }}>
+                    {detailJob.executorHandler}
+                  </span>
+                  <Button
+                    type="text"
+                    size="small"
+                    icon={<CopyOutlined />}
+                    aria-label={isEn ? 'Copy JobHandler' : '复制 JobHandler'}
+                    onClick={() =>
+                      void copyText(detailJob.executorHandler).then(
+                        (ok) => ok && message.success(isEn ? 'Copied JobHandler' : '已复制 JobHandler'),
+                      )
+                    }
+                  />
+                </Space>
+              ) : (
+                '-'
+              )}
             </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Added At' : '创建时间'}>{detailJob.addTime || '-'}</Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Updated At' : '更新时间'}>{detailJob.updateTime || '-'}</Descriptions.Item>
+            <Descriptions.Item label={isEn ? 'Route Strategy' : '路由策略'}>
+              {formatEnumLabel(ROUTE_STRATEGIES, detailJob.executorRouteStrategy, locale)}
+            </Descriptions.Item>
+            <Descriptions.Item label={isEn ? 'Block Strategy' : '阻塞策略'}>
+              {formatEnumLabel(BLOCK_STRATEGIES, detailJob.executorBlockStrategy, locale)}
+            </Descriptions.Item>
+            <Descriptions.Item label={isEn ? 'Misfire Strategy' : '过期策略'}>
+              {formatEnumLabel(MISFIRE_STRATEGIES, detailJob.misfireStrategy, locale)}
+            </Descriptions.Item>
+            <Descriptions.Item label={isEn ? 'Timeout / Retry' : '超时 / 重试'}>
+              <span className="tabular-nums">{`${detailJob.executorTimeout}s / ${detailJob.executorFailRetryCount}`}</span>
+            </Descriptions.Item>
+            <Descriptions.Item label={isEn ? 'Child Job IDs' : '子任务 ID'} span={2}>
+              <span className="mono-text">{detailJob.childJobId || '-'}</span>
+            </Descriptions.Item>
+            <Descriptions.Item label={isEn ? 'Alarm Email' : '报警邮件'} span={2}>
+              {detailJob.alarmEmail || '-'}
+            </Descriptions.Item>
+            <Descriptions.Item label={isEn ? 'Task Parameter' : '任务参数'} span={2}>
+              {detailJob.executorParam ? (
+                <pre className="mono-text xj-detail-param-box">{detailJob.executorParam}</pre>
+              ) : (
+                '-'
+              )}
+            </Descriptions.Item>
+            <Descriptions.Item label={isEn ? 'Added At' : '创建时间'}>
+              <span className="tabular-nums">{detailJob.addTime || '-'}</span>
+            </Descriptions.Item>
+            <Descriptions.Item label={isEn ? 'Updated At' : '更新时间'}>
+              <span className="tabular-nums">{detailJob.updateTime || '-'}</span>
+            </Descriptions.Item>
           </Descriptions>
         )}
       </Drawer>

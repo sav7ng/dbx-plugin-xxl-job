@@ -198,6 +198,7 @@ export const UsersPage: React.FC = () => {
             rowKey="id"
             loading={loading}
             dataSource={items}
+            scroll={{ x: 780 }}
             pagination={{
               current: page,
               pageSize,
@@ -210,13 +211,13 @@ export const UsersPage: React.FC = () => {
             }}
             columns={[
               { title: 'ID', dataIndex: 'id', width: 82, sorter: (a, b) => compareNumber(a.id, b.id), render: (v) => <CopyableId id={v} /> },
-              { title: isEn ? 'Username' : '账号', dataIndex: 'username', width: 180, sorter: (a, b) => compareText(a.username, b.username) },
+              { title: isEn ? 'Username' : '账号', dataIndex: 'username', width: 180, ellipsis: true, sorter: (a, b) => compareText(a.username, b.username) },
               {
                 title: isEn ? 'Role' : '角色',
                 dataIndex: 'role',
                 width: 112,
                 render: (v: number) => (
-                  <Tag color={v === 1 ? 'blue' : 'default'}>
+                  <Tag color={v === 1 ? 'blue' : 'default'} style={{ margin: 0 }}>
                     {v === 1 ? (isEn ? 'Admin' : '管理员') : (isEn ? 'User' : '普通用户')}
                   </Tag>
                 ),
@@ -224,7 +225,7 @@ export const UsersPage: React.FC = () => {
               {
                 title: isEn ? 'Executor Permissions' : '执行器权限',
                 render: (_, r) => {
-                  if (r.role === 1) return <Tag color="success">{isEn ? 'All Executors' : '全部执行器'}</Tag>;
+                  if (r.role === 1) return <Tag color="success" style={{ margin: 0 }}>{isEn ? 'All Executors' : '全部执行器'}</Tag>;
                   const ids = (r.permission || '').split(',').map((s) => Number(s.trim())).filter((n) => n > 0);
                   if (ids.length === 0) return '-';
                   return (
@@ -239,6 +240,7 @@ export const UsersPage: React.FC = () => {
               {
                 title: t.actions,
                 width: 100,
+                fixed: 'right',
                 render: (_, r) => (
                   <TableActionGroup>
                     <TableActionButton icon={<EditOutlined />} tooltip={t.edit} onClick={() => openEdit(r)} />

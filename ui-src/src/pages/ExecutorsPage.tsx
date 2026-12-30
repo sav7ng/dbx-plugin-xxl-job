@@ -9,7 +9,7 @@ import {
   Space,
   Table,
   Tag,
-  Typography,
+  Tooltip,
   message,
 } from 'antd';
 import {
@@ -171,6 +171,7 @@ export const ExecutorsPage: React.FC = () => {
         rowKey="id"
         loading={loading}
         dataSource={items}
+        scroll={{ x: 1120 }}
         pagination={{
           current: page,
           pageSize,
@@ -184,16 +185,34 @@ export const ExecutorsPage: React.FC = () => {
         }}
         columns={[
           { title: 'ID', dataIndex: 'id', width: 82, sorter: (a, b) => compareNumber(a.id, b.id), render: (v) => <CopyableId id={v} /> },
-          { title: 'AppName', dataIndex: 'appname', width: 210, sorter: (a, b) => compareText(a.appname, b.appname), render: (v) => <Typography.Text code className="mono-text">{v}</Typography.Text> },
-          { title: isEn ? 'Title' : '名称', dataIndex: 'title', width: 180, sorter: (a, b) => compareText(a.title, b.title) },
+          {
+            title: 'AppName',
+            dataIndex: 'appname',
+            width: 260,
+            ellipsis: { showTitle: false },
+            sorter: (a, b) => compareText(a.appname, b.appname),
+            render: (v: string) => (
+              <Tooltip title={v}>
+                <span className="xj-code-pill mono-text">{v}</span>
+              </Tooltip>
+            ),
+          },
+          {
+            title: isEn ? 'Title' : '名称',
+            dataIndex: 'title',
+            width: 170,
+            ellipsis: true,
+            sorter: (a, b) => compareText(a.title, b.title),
+          },
           {
             title: isEn ? 'Mode' : '注册方式',
             dataIndex: 'addressType',
-            width: 112,
-            render: (v: number) => <Tag color={v === 0 ? 'blue' : 'default'}>{formatAddressType(v, locale)}</Tag>,
+            width: 108,
+            render: (v: number) => <Tag color={v === 0 ? 'blue' : 'default'} style={{ margin: 0 }}>{formatAddressType(v, locale)}</Tag>,
           },
           {
             title: isEn ? 'Online Nodes' : '在线机器地址',
+            width: 368,
             render: (_, r) => (
               <Space size={[6, 4]} wrap>
                 <NodeCountTag count={r.onlineCount} locale={locale} />
@@ -208,6 +227,7 @@ export const ExecutorsPage: React.FC = () => {
           {
             title: t.actions,
             width: 132,
+            fixed: 'right',
             render: (_, r) => (
               <TableActionGroup>
                 <TableActionButton

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Badge, Button, Card, Descriptions, Input, Space, Table, Tag, Typography, message } from 'antd';
+import { Alert, Badge, Button, Card, Descriptions, Input, Space, Table, Tag, Tooltip, message } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 import { PageHeader } from '../components/PageHeader';
 import { useWorkbench } from '../context/WorkbenchContext';
@@ -90,7 +90,12 @@ export const ConnectionMcpPage: React.FC = () => {
       {statusError && <Alert type="error" showIcon message={statusError} />}
 
       <Card bordered title={isEn ? 'Connection Diagnostics' : '连接健康诊断'}>
-        <Descriptions bordered size="small" column={2}>
+        <Descriptions
+          bordered
+          size="small"
+          column={2}
+          className={`xj-detail-descriptions xj-detail-descriptions--wide${isEn ? ' xj-detail-descriptions--en' : ''}`}
+        >
           <Descriptions.Item label={isEn ? 'XXL-JOB Base URL' : '调度中心地址'}>
             <span className="mono-text">{status?.baseUrl || '-'}</span>
           </Descriptions.Item>
@@ -128,6 +133,7 @@ export const ConnectionMcpPage: React.FC = () => {
           rowKey="name"
           size="middle"
           dataSource={filtered}
+          scroll={{ x: 960 }}
           pagination={{ pageSize: 30 }}
           columns={[
             {
@@ -135,14 +141,22 @@ export const ConnectionMcpPage: React.FC = () => {
               dataIndex: 'toolset',
               width: 120,
               sorter: (a, b) => compareText(formatMcpToolset(a.toolset, locale), formatMcpToolset(b.toolset, locale)),
-              render: (v) => <Tag>{formatMcpToolset(v, locale)}</Tag>,
+              render: (v) => <Tag style={{ margin: 0 }}>{formatMcpToolset(v, locale)}</Tag>,
             },
             {
               title: isEn ? 'External MCP Tool Name' : '外部 MCP 工具名',
               dataIndex: 'name',
-              width: 280,
+              width: 300,
+              ellipsis: { showTitle: false },
               sorter: (a, b) => compareText(a.name, b.name),
-              render: (v) => <Typography.Text code className="mono-text">{`dbx_xxljob__${v}`}</Typography.Text>,
+              render: (v: string) => {
+                const fullName = `dbx_xxljob__${v}`;
+                return (
+                  <Tooltip title={fullName}>
+                    <span className="xj-code-pill mono-text">{fullName}</span>
+                  </Tooltip>
+                );
+              },
             },
             {
               title: isEn ? 'Access' : '权限级别',
@@ -150,7 +164,7 @@ export const ConnectionMcpPage: React.FC = () => {
               width: 100,
               sorter: (a, b) => compareRank(ACCESS_RANK)(a.access, b.access),
               render: (v: McpToolRow['access']) => (
-                <Tag color={v === 'read' ? 'green' : v === 'write' ? 'blue' : 'red'}>{formatMcpAccess(v, locale)}</Tag>
+                <Tag color={v === 'read' ? 'green' : v === 'write' ? 'blue' : 'red'} style={{ margin: 0 }}>{formatMcpAccess(v, locale)}</Tag>
               ),
             },
             {

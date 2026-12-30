@@ -6,6 +6,7 @@ import {
   ReloadOutlined,
   StopOutlined,
 } from '@ant-design/icons';
+import dayjs from 'dayjs';
 import { copyText, invokeRPC } from '../bridge/dbx';
 import { useWorkbench } from '../context/WorkbenchContext';
 import type { JobLog, LogResult } from '../types/xxljob';
@@ -37,11 +38,15 @@ export const LiveLogDrawer: React.FC<LiveLogDrawerProps> = ({ open, log, onClose
     const fromLine = reset ? 1 : lineRef.current;
     setLoading(true);
     try {
+      const triggerMs = log.triggerTime && dayjs(log.triggerTime).isValid()
+        ? dayjs(log.triggerTime).valueOf()
+        : 0;
       const res = await invokeRPC<LogResult>('xxljob/logs/detailCat', {
         connectionId,
         logId: log.id,
         fromLineNum: fromLine,
         executorAddress: log.executorAddress || '',
+        triggerTime: triggerMs,
       });
       setError('');
       if (reset) {

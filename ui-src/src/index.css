@@ -821,3 +821,76 @@ body,
   border: 1px solid var(--xj-border-subtle);
   background: var(--xj-bg-surface);
 }
+
+.xj-detail-descriptions .ant-descriptions-view > table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.xj-detail-descriptions .ant-descriptions-item-label {
+  width: 104px;
+  min-width: 104px;
+  white-space: nowrap;
+  word-break: keep-all;
+  vertical-align: middle;
+  color: var(--xj-text-secondary);
+}
+
+.xj-detail-descriptions--en .ant-descriptions-item-label {
+  width: 132px;
+  min-width: 132px;
+}
+
+.xj-detail-descriptions--wide .ant-descriptions-item-label {
+  width: 148px;
+  min-width: 148px;
+}
+
+.xj-detail-descriptions--wide.xj-detail-descriptions--en .ant-descriptions-item-label {
+  width: 184px;
+  min-width: 184px;
+}
+
+.xj-detail-descriptions .ant-descriptions-item-content {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+
+.xj-detail-param-box {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--xj-bg-subcard);
+  border: 1px solid var(--xj-border-subtle);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.xj-code-pill {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--xj-border-subtle);
+  background: var(--xj-bg-subcard);
+  color: var(--xj-text-primary);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.ant-table-cell .ant-tag {
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Checkbox, Form, Input, Modal, Select, Typography, message } from 'antd';
+import dayjs from 'dayjs';
 import { invokeRPC } from '../bridge/dbx';
 import { useWorkbench } from '../context/WorkbenchContext';
 import type { JobInfo, JobLog, PageResult } from '../types/xxljob';
@@ -11,47 +12,107 @@ interface TriggerJobModalProps {
   onTriggered: (openedLog?: JobLog) => void;
 }
 
+type TriggerPhase = 'idle' | 'triggering' | 'waiting_log';
+
+// Tight indexed window around now so MySQL hits xxl_job_log.I_trigger_time
+// instead of performing a full-table scan while still tolerating clock skew.
+function buildRecentLogWindow(): string {
+  const start = dayjs().subtract(30, 'minute').format('YYYY-MM-DD HH:mm:ss');
+  const end = dayjs().add(12, 'hour').format('YYYY-MM-DD HH:mm:ss');
+  return `${start} - ${end}`;
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('timeout')), ms);
+    promise.then(
+      (val) => {
+        window.clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        window.clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
 export const TriggerJobModal: React.FC<TriggerJobModalProps> = ({ open, job, onClose, onTriggered }) => {
   const { connectionId, executorMap, locale } = useWorkbench();
   const isEn = locale === 'en';
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
+  const [phase, setPhase] = useState<TriggerPhase>('idle');
+  const cancelledRef = useRef(false);
 
   const executor = job ? executorMap[job.jobGroup] : undefined;
   const onlineNodes = executor?.registryList || [];
 
   useEffect(() => {
     if (open && job) {
+      cancelledRef.current = false;
+      setSubmitting(false);
+      setPhase('idle');
       form.setFieldsValue({
         executorParam: job.executorParam || '',
         addressList: undefined,
         openLiveLog: true,
       });
+    } else {
+      cancelledRef.current = true;
     }
   }, [open, job, form]);
+
+  useEffect(() => {
+    return () => {
+      cancelledRef.current = true;
+    };
+  }, []);
+
+  const handleCancel = () => {
+    cancelledRef.current = true;
+    setSubmitting(false);
+    setPhase('idle');
+    onClose();
+  };
 
   const handleOk = async () => {
     if (!job) return;
     try {
       const values = await form.validateFields();
+      cancelledRef.current = false;
       setSubmitting(true);
+      setPhase('triggering');
+
       let baselineLogId = 0;
+      const windowRange = buildRecentLogWindow();
       if (values.openLiveLog) {
         try {
-          const prev = await invokeRPC<PageResult<JobLog>>('xxljob/logs/list', {
-            connectionId,
-            jobGroup: job.jobGroup,
-            jobId: job.id,
-            start: 0,
-            length: 3,
-          });
+          const prev = await withTimeout(
+            invokeRPC<PageResult<JobLog>>('xxljob/logs/list', {
+              connectionId,
+              jobGroup: job.jobGroup,
+              jobId: job.id,
+              filterTime: windowRange,
+              start: 0,
+              length: 3,
+            }),
+            3000,
+          );
           for (const item of prev.items || []) {
             if (item.id > baselineLogId) baselineLogId = item.id;
           }
         } catch {
-          // Best-effort baseline capture.
+          // Soft cap / best-effort baseline capture must never block triggering.
         }
       }
+
+      if (cancelledRef.current) return;
 
       const addressList = Array.isArray(values.addressList)
         ? values.addressList.join(',')
@@ -66,47 +127,78 @@ export const TriggerJobModal: React.FC<TriggerJobModalProps> = ({ open, job, onC
 
       message.success(isEn ? `Triggered job #${job.id}` : `已触发任务 #${job.id}`);
 
+      if (cancelledRef.current) return;
+
       let foundLog: JobLog | undefined;
       if (values.openLiveLog) {
-        for (let attempt = 0; attempt < 6; attempt += 1) {
-          await new Promise((r) => window.setTimeout(r, 700));
+        setPhase('waiting_log');
+        const delays = [350, 600, 900, 1200];
+        for (const delay of delays) {
+          await sleep(delay);
+          if (cancelledRef.current) return;
           try {
-            const logs = await invokeRPC<PageResult<JobLog>>('xxljob/logs/list', {
-              connectionId,
-              jobGroup: job.jobGroup,
-              jobId: job.id,
-              start: 0,
-              length: 5,
-            });
+            const logs = await withTimeout(
+              invokeRPC<PageResult<JobLog>>('xxljob/logs/list', {
+                connectionId,
+                jobGroup: job.jobGroup,
+                jobId: job.id,
+                filterTime: buildRecentLogWindow(),
+                start: 0,
+                length: 5,
+              }),
+              4000,
+            );
+            if (cancelledRef.current) return;
             const candidate = (logs.items || []).find((item) => item.id > baselineLogId);
             if (candidate) {
               foundLog = candidate;
               break;
             }
           } catch {
-            // Keep retrying briefly.
+            // Keep retrying briefly within bounded attempts.
           }
         }
+        if (!foundLog && !cancelledRef.current) {
+          message.info(
+            isEn
+              ? `Job #${job.id} triggered. Log is not ready yet; check Execution Logs shortly.`
+              : `已触发任务 #${job.id}，日志尚未生成，可稍后在调度日志页查看`,
+          );
+        }
       }
-      onTriggered(foundLog);
-      onClose();
+      if (!cancelledRef.current) {
+        onTriggered(foundLog);
+        onClose();
+      }
     } catch (err) {
       if (err && typeof err === 'object' && 'errorFields' in err) return;
-      message.error(err instanceof Error ? err.message : String(err));
+      if (!cancelledRef.current) {
+        message.error(err instanceof Error ? err.message : String(err));
+      }
     } finally {
-      setSubmitting(false);
+      if (!cancelledRef.current) {
+        setSubmitting(false);
+        setPhase('idle');
+      }
     }
   };
+
+  const okText =
+    phase === 'triggering'
+      ? (isEn ? 'Triggering…' : '触发中…')
+      : phase === 'waiting_log'
+        ? (isEn ? 'Opening log…' : '获取日志…')
+        : (isEn ? 'Trigger Now' : '立即执行');
 
   return (
     <Modal
       open={open}
       title={isEn ? `Trigger Job #${job?.id ?? ''}` : `执行一次 #${job?.id ?? ''}`}
       confirmLoading={submitting}
-      okText={isEn ? 'Trigger Now' : '立即执行'}
+      okText={okText}
       cancelText={isEn ? 'Cancel' : '取消'}
       onOk={() => void handleOk()}
-      onCancel={onClose}
+      onCancel={handleCancel}
       destroyOnClose
     >
       {job && (

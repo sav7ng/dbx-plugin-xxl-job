@@ -163,11 +163,20 @@ func dispatchTool(ctx context.Context, svc *service.Service, tool string, args m
 
 	// logs
 	case "list_logs":
+		filterTime := strings.TrimSpace(argStr(args, "filterTime"))
+		if filterTime == "" {
+			now := time.Now()
+			filterTime = fmt.Sprintf(
+				"%s - %s",
+				now.Add(-24*time.Hour).Format("2006-01-02 15:04:05"),
+				now.Add(1*time.Hour).Format("2006-01-02 15:04:05"),
+			)
+		}
 		return svc.ListLogs(ctx, service.LogFilter{
 			JobGroup:   argInt(args, "jobGroup"),
 			JobID:      argInt(args, "jobId"),
 			LogStatus:  argInt(args, "logStatus"),
-			FilterTime: argStr(args, "filterTime"),
+			FilterTime: filterTime,
 			Start:      argInt(args, "start"),
 			Length:     argInt(args, "length"),
 		})
