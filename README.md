@@ -31,17 +31,30 @@
 
 ## 界面预览
 
-### 浅色主题
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/images/preview-light.png" alt="运行报表 · 浅色主题" width="100%" />
+      <br /><sub><b>运行报表 · 浅色主题</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/images/preview-dark.png" alt="运行报表 · 深色主题" width="100%" />
+      <br /><sub><b>运行报表 · 深色主题</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/images/preview-cron-tips.png" alt="任务管理 · Cron 下次运行 Tips" width="100%" />
+      <br /><sub><b>任务管理 · Cron 下次运行 Tips</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/images/preview-cron-editor.png" alt="任务编辑 · Cron 可视化与自动预览" width="100%" />
+      <br /><sub><b>任务编辑 · Cron 可视化与自动预览</b></sub>
+    </td>
+  </tr>
+</table>
 
-<p align="center">
-    <img src="./docs/images/preview-light.png" alt="dbx-plugin-xxl-job 浅色主题预览" width="100%" />
-</p>
-
-### 深色主题
-
-<p align="center">
-    <img src="./docs/images/preview-dark.png" alt="dbx-plugin-xxl-job 深色主题预览" width="100%" />
-</p>
+<p align="center"><sub>点击任意预览图可查看高清原图。</sub></p>
 
 ## 快速开始
 
