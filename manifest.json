@@ -1,0 +1,304 @@
+{
+  "$schema": "https://raw.githubusercontent.com/t8y2/dbx/main/plugins/manifest.schema.json",
+  "manifest_version": 1,
+  "id": "io.github.sav7ng.xxljob",
+  "name": "XXL-JOB",
+  "icon": "assets/plugin.svg",
+  "version": "0.1.0",
+  "publisher": "sav7ng",
+  "description": "XXL-JOB 2.4.0 (2.3.x/3.x compatible) distributed task scheduler console and MCP bridge inside DBX: Dashboard, Jobs, Live Logs, Executors, GLUE Code, Users, and release orchestration primitives.",
+  "source": "https://github.com/sav7ng/dbx-plugin-xxl-job",
+  "homepage": "https://github.com/sav7ng/dbx-plugin-xxl-job",
+  "engines": {
+    "dbx": ">=0.6.0",
+    "host_api": "^1.0"
+  },
+  "permissions": [
+    "host.workbench",
+    "host.events",
+    "host.storage",
+    "host.ai",
+    "host.openUrl:https://github.com"
+  ],
+  "entrypoints": {
+    "backend": {
+      "protocol_versions": [1],
+      "transport": "stdio-jsonl",
+      "executable": "bin/dbx-xxl-job"
+    },
+    "ui": {
+      "root": "ui",
+      "entry": "ui/index.html"
+    }
+  },
+  "contributions": [
+    {
+      "type": "connection-provider",
+      "id": "io.github.sav7ng.xxljob.connection",
+      "label": "XXL-JOB",
+      "icon": "assets/connection.svg",
+      "database_type": "xxljob",
+      "description": "Connect to an XXL-JOB Admin 2.4.0 (2.3.x/3.x compatible) instance via session cookie authentication.",
+      "fields": [
+        {
+          "key": "display_name",
+          "label": "Connection name",
+          "type": "text",
+          "default": "XXL-JOB",
+          "binding": "name",
+          "required": true
+        },
+        {
+          "key": "host",
+          "label": "Host or URL",
+          "type": "text",
+          "placeholder": "xxl-job.example.com or https://xxl-job.example.com/xxl-job-admin",
+          "description": "Hostname/IP, or paste the full XXL-JOB Admin URL.",
+          "binding": "host",
+          "required": true
+        },
+        {
+          "key": "port",
+          "label": "Port",
+          "type": "number",
+          "default": 443,
+          "binding": "port",
+          "required": true
+        },
+        {
+          "key": "scheme",
+          "label": "Protocol",
+          "type": "select",
+          "default": "https",
+          "description": "HTTPS is recommended to protect credentials in transit. Use http only on trusted private/LAN networks (credentials are sent in plaintext over HTTP).",
+          "binding": "config",
+          "options": [
+            { "label": "https", "value": "https" },
+            { "label": "http", "value": "http" }
+          ]
+        },
+        {
+          "key": "context_path",
+          "label": "Context path",
+          "type": "text",
+          "default": "/xxl-job-admin",
+          "placeholder": "/xxl-job-admin or /",
+          "description": "Sub-path where XXL-JOB Admin is deployed. Default is /xxl-job-admin.",
+          "binding": "config"
+        },
+        {
+          "key": "username",
+          "label": "Username",
+          "type": "text",
+          "default": "admin",
+          "binding": "username",
+          "required": true
+        },
+        {
+          "key": "password",
+          "label": "Password",
+          "type": "password",
+          "description": "Stored in DBX Secret Store; never exposed to the workbench UI.",
+          "binding": "password",
+          "required": false
+        },
+        {
+          "key": "session_cookie",
+          "label": "Session cookie (optional)",
+          "type": "password",
+          "description": "Optional XXL_JOB_LOGIN_IDENTITY cookie for SSO-protected gateways.",
+          "binding": "secret",
+          "required": false
+        },
+        {
+          "key": "connect_timeout_secs",
+          "label": "Timeout (seconds)",
+          "type": "number",
+          "default": 15,
+          "binding": "config"
+        },
+        {
+          "key": "skip_tls_verify",
+          "label": "Skip TLS verification",
+          "type": "boolean",
+          "default": false,
+          "description": "Accept self-signed certificates on HTTPS XXL-JOB instances.",
+          "binding": "config",
+          "visible_when": {
+            "field": "scheme",
+            "one_of": ["https"]
+          }
+        }
+      ],
+      "workbench": "io.github.sav7ng.xxljob.workbench",
+      "capabilities": ["test", "connect", "disconnect"],
+      "actions": [
+        {
+          "id": "detect-endpoint",
+          "label": "Detect XXL-JOB path",
+          "description": "Probes common XXL-JOB Admin paths (/xxl-job-admin and /) and fills in scheme/context path.",
+          "variant": "outline",
+          "requires_valid_form": false,
+          "timeout_ms": 30000
+        }
+      ]
+    },
+    {
+      "type": "workbench",
+      "id": "io.github.sav7ng.xxljob.workbench",
+      "label": "XXL-JOB Console",
+      "icon": "assets/plugin.svg",
+      "description": "Manage XXL-JOB Dashboard, Jobs, Live Logs, Executors, GLUE Code, and Users.",
+      "ai": {
+        "recommendations": [
+          {
+            "id": "cluster-health",
+            "label": "Check executor cluster health",
+            "prompt": "Call get_dashboard_overview and list_executors to check online node counts, offline executors, running vs stopped jobs, and recent failure rate.",
+            "order": 10
+          },
+          {
+            "id": "diagnose-failures",
+            "label": "Diagnose recent failed job logs",
+            "prompt": "Call list_logs with logStatus=2, inspect recent failed executions with get_log_detail, and summarize root causes and recommended fixes.",
+            "order": 20
+          },
+          {
+            "id": "pre-release-check",
+            "label": "Pre-release executor & job inspection",
+            "prompt": "List executors and running jobs, identify offline executors or high-frequency jobs to pause during deployment, and suggest a safe batch_job_action plan with rollback snapshots.",
+            "order": 30
+          },
+          {
+            "id": "batch-pause-resume",
+            "label": "Plan safe batch pause/resume",
+            "prompt": "Inspect all jobs under a target executor group, propose which jobs should be stopped before release, and explain how to restore previousStates after release verification.",
+            "order": 40
+          }
+        ]
+      }
+    },
+    {
+      "type": "mcp",
+      "id": "io.github.sav7ng.xxljob.mcp",
+      "description": "Expose XXL-JOB 2.4.0 scheduling operations and release orchestration primitives to built-in and external MCP clients.",
+      "ai_tools": true,
+      "external_tools": true,
+      "toolsets": [
+        {
+          "id": "dashboard",
+          "title": "Dashboard & Metrics",
+          "description": "Cluster overview KPIs, executor online stats, and time-series chart metrics."
+        },
+        {
+          "id": "executors",
+          "title": "Executors & Health Gates",
+          "description": "Executor group CRUD and online node health checks for release gates."
+        },
+        {
+          "id": "jobs",
+          "title": "Job Scheduling & Batch Control",
+          "description": "Job CRUD, start/stop/trigger, next trigger preview, idempotent upsert, and batch pause/resume with state snapshots."
+        },
+        {
+          "id": "logs",
+          "title": "Execution Logs & Wait",
+          "description": "Log query, incremental remote tailing, kill running task, clear old logs, and synchronous trigger_and_wait."
+        },
+        {
+          "id": "glue",
+          "title": "GLUE Code",
+          "description": "Save GLUE source code and remark revisions for script/groovy jobs."
+        },
+        {
+          "id": "users",
+          "title": "Users & Permissions",
+          "description": "XXL-JOB admin user directory and permission management (admin role required)."
+        }
+      ],
+      "tools": {
+        "get_dashboard_overview": { "toolset": "dashboard", "access": "read" },
+        "get_chart_info": { "toolset": "dashboard", "access": "read" },
+        "list_executors": { "toolset": "executors", "access": "read" },
+        "get_executor": { "toolset": "executors", "access": "read" },
+        "check_executor_health": { "toolset": "executors", "access": "read" },
+        "create_executor": { "toolset": "executors", "access": "write" },
+        "update_executor": { "toolset": "executors", "access": "write" },
+        "delete_executor": { "toolset": "executors", "access": "full" },
+        "list_jobs": { "toolset": "jobs", "access": "read" },
+        "get_next_trigger_time": { "toolset": "jobs", "access": "read" },
+        "create_job": { "toolset": "jobs", "access": "write" },
+        "update_job": { "toolset": "jobs", "access": "write" },
+        "upsert_job": { "toolset": "jobs", "access": "write" },
+        "start_job": { "toolset": "jobs", "access": "write" },
+        "stop_job": { "toolset": "jobs", "access": "write" },
+        "trigger_job": { "toolset": "jobs", "access": "write" },
+        "batch_job_action": { "toolset": "jobs", "access": "write" },
+        "delete_job": { "toolset": "jobs", "access": "full" },
+        "list_logs": { "toolset": "logs", "access": "read" },
+        "get_log_detail": { "toolset": "logs", "access": "read" },
+        "list_jobs_by_group": { "toolset": "logs", "access": "read" },
+        "trigger_and_wait": { "toolset": "logs", "access": "write" },
+        "kill_log": { "toolset": "logs", "access": "write" },
+        "clear_log": { "toolset": "logs", "access": "full" },
+        "save_glue_code": { "toolset": "glue", "access": "write" },
+        "list_users": { "toolset": "users", "access": "read" },
+        "save_user": { "toolset": "users", "access": "write" }
+      }
+    }
+  ],
+  "localizations": {
+    "zh-CN": {
+      "name": "XXL-JOB",
+      "description": "在 DBX 内管理 XXL-JOB 2.4.0（兼容 2.3.x/3.x）分布式任务调度平台并通过 MCP 暴露 27 个工具：运行报表、任务管理、实时调度日志、执行器管理、GLUE 代码、用户管理及发版编排原语。",
+      "contributions": {
+        "io.github.sav7ng.xxljob.connection": {
+          "label": "XXL-JOB",
+          "description": "通过会话 Cookie 认证连接 XXL-JOB Admin 2.4.0（兼容 2.3.x/3.x）。",
+          "fields": {
+            "display_name": { "label": "连接名称" },
+            "host": {
+              "label": "主机或 URL",
+              "placeholder": "xxl-job.example.com 或 https://xxl-job.example.com/xxl-job-admin",
+              "description": "填写主机名/IP，或直接粘贴完整的 XXL-JOB Admin 地址。"
+            },
+            "port": { "label": "端口" },
+            "scheme": {
+              "label": "协议",
+              "description": "推荐使用 https 加密传输凭据；仅在可信内网环境选择 http（账号/密码/Cookie 将以明文传输）。"
+            },
+            "context_path": {
+              "label": "上下文路径",
+              "placeholder": "/xxl-job-admin 或 /",
+              "description": "XXL-JOB 部署的子路径；官方默认为 /xxl-job-admin。"
+            },
+            "username": { "label": "账号" },
+            "password": {
+              "label": "密码",
+              "description": "保存在 DBX 密钥库中，不会暴露给工作台前端。"
+            },
+            "session_cookie": {
+              "label": "会话 Cookie（可选）",
+              "description": "可选用于 SSO/网关保护的部署，粘贴已登录的 XXL_JOB_LOGIN_IDENTITY Cookie。"
+            },
+            "connect_timeout_secs": { "label": "超时时间（秒）" },
+            "skip_tls_verify": {
+              "label": "跳过 TLS 校验",
+              "description": "HTTPS 实例使用自签名证书时勾选。"
+            }
+          },
+          "actions": {
+            "detect-endpoint": {
+              "label": "自动探测 XXL-JOB 路径",
+              "description": "自动探测 /xxl-job-admin 与 / 路径上的 XXL-JOB Admin 并回填协议和上下文路径。"
+            }
+          }
+        },
+        "io.github.sav7ng.xxljob.workbench": {
+          "label": "XXL-JOB 控制台",
+          "description": "管理运行报表、任务、实时调度日志、执行器、GLUE 代码与用户。"
+        }
+      }
+    }
+  }
+}

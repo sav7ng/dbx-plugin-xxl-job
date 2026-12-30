@@ -1,0 +1,17 @@
+{
+  "name": "XXL-JOB",
+  "description": "XXL-JOB 2.4.0+ distributed task scheduler console and MCP bridge inside DBX: Dashboard, Jobs, Live Logs, Executors, GLUE Code, Users, and release orchestration primitives.",
+  "icon": "assets/plugin.svg",
+  "tags": ["xxl-job", "scheduler", "cron", "devops", "mcp", "release-automation"],
+  "permissions": ["host.workbench", "host.events", "host.storage", "host.ai", "host.openUrl:https://github.com"],
+  "source": "https://github.com/sav7ng/dbx-plugin-xxl-job",
+  "homepage": "https://github.com/sav7ng/dbx-plugin-xxl-job",
+  "license": "Apache-2.0",
+  "releaseNotes": "v0.1.0: Initial release supporting XXL-JOB 2.4.0 (2.3.x/3.x compatible) with dashboard charts, job management, live incremental log tailing, executor management, GLUE editor, user management, and 27 MCP tools including release orchestration primitives (check_executor_health, upsert_job, batch_job_action, trigger_and_wait).",
+  "localizations": {
+    "zh-CN": {
+      "name": "XXL-JOB",
+      "description": "在 DBX 内一站式管理 XXL-JOB 2.4.0+ 分布式任务调度平台并提供 27 个 MCP 工具：覆盖运行报表、任务管理、实时调度日志、执行器管理、GLUE 代码、用户管理及面向发版编排的幂等与健康门禁原语。"
+    }
+  }
+}
