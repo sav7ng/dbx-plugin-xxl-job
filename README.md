@@ -29,6 +29,20 @@
 - **External MCP Prefix**：`dbx_xxljob__*`
 - **Publisher**：`sav7ng`
 
+## 界面预览
+
+### 浅色主题
+
+<p align="center">
+    <img src="./docs/images/preview-light.png" alt="dbx-plugin-xxl-job 浅色主题预览" width="100%" />
+</p>
+
+### 深色主题
+
+<p align="center">
+    <img src="./docs/images/preview-dark.png" alt="dbx-plugin-xxl-job 深色主题预览" width="100%" />
+</p>
+
 ## 快速开始
 
 ### 1. 安装插件
