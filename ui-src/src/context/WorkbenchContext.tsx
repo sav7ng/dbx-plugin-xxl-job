@@ -1,8 +1,20 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { hasExplicitHostTheme, invokeRPC, readHostAppearance, storageGet, storageSet, waitForHost } from '../bridge/dbx';
+import {
+  hasExplicitHostTheme,
+  invokeRPC,
+  listOwnedConnections,
+  readHostAppearance,
+  reopenOwnedConnection,
+  setWorkbenchTitle,
+  storageGet,
+  storageSet,
+  waitForHost,
+  type OwnedConnectionSummary,
+} from '../bridge/dbx';
 import { getMessages, normalizeLocale } from '../i18n/messages';
 import type { LocaleKey, Messages } from '../i18n/messages';
 import type { ConnectionStatus, JobGroup, JobInfo, JobLog, PageResult } from '../types/xxljob';
+import { LAST_CONNECTION_STORAGE_KEY, resolveInitialConnection } from '../utils/connectionSelection';
 import {
   isItemPinned,
   normalizePinnedItems,
@@ -42,6 +54,12 @@ interface WorkbenchContextValue {
   ready: boolean;
   connectionId: string;
   connectionName: string;
+  availableConnections: OwnedConnectionSummary[];
+  connectionsLoading: boolean;
+  connectingConnectionId: string;
+  connectError: string;
+  refreshConnections: () => Promise<OwnedConnectionSummary[]>;
+  selectConnection: (targetId: string, opts?: { name?: string; forceReconnect?: boolean }) => Promise<void>;
   locale: LocaleKey;
   t: Messages;
   isDark: boolean;
@@ -87,6 +105,10 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [ready, setReady] = useState(false);
   const [connectionId, setConnectionId] = useState('');
   const [connectionName, setConnectionName] = useState('XXL-JOB');
+  const [availableConnections, setAvailableConnections] = useState<OwnedConnectionSummary[]>([]);
+  const [connectionsLoading, setConnectionsLoading] = useState(false);
+  const [connectingConnectionId, setConnectingConnectionId] = useState('');
+  const [connectError, setConnectError] = useState('');
   const [locale, setLocale] = useState<LocaleKey>('zh-CN');
   const [hostAppearance, setHostAppearance] = useState<'light' | 'dark'>(() => readHostAppearance().appearance);
   const [themeMode, setThemeModeState] = useState<ThemeMode>('auto');
@@ -104,6 +126,106 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [editJobTarget, setEditJobTarget] = useState<JobInfo | null>(null);
   const [pinnedItems, setPinnedItems] = useState<PinnedItem[]>([]);
   const pinnedItemsRef = useRef<PinnedItem[]>([]);
+  const mountedRef = useRef(true);
+  const connectSeqRef = useRef(0);
+  const connectionIdRef = useRef('');
+  connectionIdRef.current = connectionId;
+  const availableConnectionsRef = useRef<OwnedConnectionSummary[]>([]);
+  availableConnectionsRef.current = availableConnections;
+
+  const resetScopedState = useCallback(() => {
+    setStatus(null);
+    setStatusError('');
+    setExecutors([]);
+    setPendingJobFilter(null);
+    setPendingLogFilter(null);
+    setDetailTarget(null);
+    setTriggerTarget(null);
+    setLiveLogTarget(null);
+    setEditJobTarget(null);
+  }, []);
+
+  const activateConnection = useCallback((id: string, name?: string) => {
+    const trimmed = String(id || '').trim();
+    if (!trimmed) return;
+    const known = availableConnectionsRef.current.find((c) => c.id === trimmed);
+    const resolvedName = (name || known?.name || 'XXL-JOB').trim() || 'XXL-JOB';
+    if (trimmed !== connectionIdRef.current) {
+      resetScopedState();
+    }
+    connectionIdRef.current = trimmed;
+    setConnectionId(trimmed);
+    setConnectionName(resolvedName);
+    setConnectError('');
+    void storageSet(LAST_CONNECTION_STORAGE_KEY, trimmed);
+    void setWorkbenchTitle(resolvedName);
+  }, [resetScopedState]);
+
+  const selectConnection = useCallback(async (targetId: string, opts?: { name?: string; forceReconnect?: boolean }) => {
+    const trimmed = String(targetId || '').trim();
+    if (!trimmed) return;
+    const seq = ++connectSeqRef.current;
+    const known = availableConnectionsRef.current.find((c) => c.id === trimmed);
+    const displayName = (opts?.name || known?.name || 'XXL-JOB').trim() || 'XXL-JOB';
+
+    if (known?.connected && !opts?.forceReconnect) {
+      activateConnection(trimmed, displayName);
+      if (mountedRef.current && seq === connectSeqRef.current) {
+        setConnectingConnectionId('');
+      }
+      return;
+    }
+
+    setConnectError('');
+    setConnectingConnectionId(trimmed);
+    try {
+      await reopenOwnedConnection(trimmed);
+      if (!mountedRef.current || seq !== connectSeqRef.current) return;
+      const updated = availableConnectionsRef.current.map((item) =>
+        item.id === trimmed ? { ...item, connected: true } : item,
+      );
+      availableConnectionsRef.current = updated;
+      setAvailableConnections(updated);
+      activateConnection(trimmed, displayName);
+      void listOwnedConnections().then((fresh) => {
+        if (!mountedRef.current || seq !== connectSeqRef.current || fresh.length === 0) return;
+        availableConnectionsRef.current = fresh;
+        setAvailableConnections(fresh);
+      });
+    } catch (err) {
+      if (!mountedRef.current || seq !== connectSeqRef.current) return;
+      setConnectError(err instanceof Error ? err.message : String(err));
+    } finally {
+      if (mountedRef.current && seq === connectSeqRef.current) {
+        setConnectingConnectionId('');
+      }
+    }
+  }, [activateConnection]);
+
+  const fetchConnections = useCallback(async (autoSelect: boolean): Promise<OwnedConnectionSummary[]> => {
+    if (mountedRef.current) setConnectionsLoading(true);
+    try {
+      const list = await listOwnedConnections();
+      if (!mountedRef.current) return list;
+      availableConnectionsRef.current = list;
+      setAvailableConnections(list);
+      if (autoSelect && !connectionIdRef.current) {
+        const lastId = await storageGet<string>(LAST_CONNECTION_STORAGE_KEY);
+        if (!mountedRef.current || connectionIdRef.current) return list;
+        const resolution = resolveInitialConnection(list, lastId);
+        if (resolution.mode === 'ready') {
+          activateConnection(resolution.target.id, resolution.target.name);
+        } else if (resolution.mode === 'auto-connect') {
+          await selectConnection(resolution.target.id, { name: resolution.target.name });
+        }
+      }
+      return list;
+    } finally {
+      if (mountedRef.current) setConnectionsLoading(false);
+    }
+  }, [activateConnection, selectConnection]);
+
+  const refreshConnections = useCallback(async () => fetchConnections(false), [fetchConnections]);
 
   const applyHostTheme = useCallback((explicit?: string | { appearance?: string; tokens?: Record<string, string> }) => {
     const resolved = readHostAppearance(explicit);
@@ -123,22 +245,29 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [isDark]);
 
   useEffect(() => {
-    let mounted = true;
+    mountedRef.current = true;
     void storageGet<ThemeMode>('global:themeMode').then((saved) => {
-      if (!mounted) return;
+      if (!mountedRef.current) return;
       if (saved === 'auto' || saved === 'light' || saved === 'dark') {
         setThemeModeState(saved);
       }
     });
 
     waitForHost().then((init) => {
-      if (!mounted) return;
+      if (!mountedRef.current) return;
       setLocale(normalizeLocale(init.locale));
       applyHostTheme(init.theme);
       const ctx = init.context || {};
-      setConnectionId(String(ctx.connectionId || ''));
-      setConnectionName(String(ctx.connectionName || 'XXL-JOB'));
-      setReady(true);
+      const cid = String(ctx.connectionId || '').trim();
+      if (cid) {
+        activateConnection(cid, String(ctx.connectionName || 'XXL-JOB'));
+        setReady(true);
+        void fetchConnections(false);
+      } else {
+        setConnectionName('XXL-JOB');
+        setReady(true);
+        void fetchConnections(true);
+      }
     });
 
     const onEnv = (event: Event) => {
@@ -158,7 +287,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const observer = typeof MutationObserver !== 'undefined'
       ? new MutationObserver(() => {
-          if (!mounted) return;
+          if (!mountedRef.current) return;
           applyHostTheme();
         })
       : null;
@@ -168,7 +297,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
 
     const offEvent = window.dbxPlugin?.onEvent?.((evt) => {
-      if (!mounted || !evt || typeof evt !== 'object') return;
+      if (!mountedRef.current || !evt || typeof evt !== 'object') return;
       const rec = evt as {
         locale?: string;
         appearance?: string;
@@ -190,26 +319,32 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ? window.matchMedia('(prefers-color-scheme: dark)')
       : null;
     const onMediaChange = (e: MediaQueryListEvent) => {
-      if (!mounted || hasExplicitHostTheme()) return;
+      if (!mountedRef.current || hasExplicitHostTheme()) return;
       setHostAppearance(e.matches ? 'dark' : 'light');
     };
     media?.addEventListener?.('change', onMediaChange);
 
     const offCtx = window.dbxPlugin?.onContext?.((nextCtx) => {
-      if (!mounted || !nextCtx) return;
-      if (nextCtx.connectionId) setConnectionId(String(nextCtx.connectionId));
-      if (nextCtx.connectionName) setConnectionName(String(nextCtx.connectionName));
+      if (!mountedRef.current || !nextCtx) return;
+      const nextId = String(nextCtx.connectionId || '').trim();
+      const nextName = nextCtx.connectionName ? String(nextCtx.connectionName).trim() : undefined;
+      if (nextId) {
+        activateConnection(nextId, nextName);
+        void fetchConnections(false);
+      } else if (nextName) {
+        setConnectionName(nextName);
+      }
     });
 
     return () => {
-      mounted = false;
+      mountedRef.current = false;
       window.removeEventListener('dbx-plugin-env', onEnv);
       observer?.disconnect();
       media?.removeEventListener?.('change', onMediaChange);
       offEvent?.();
       offCtx?.();
     };
-  }, [applyHostTheme]);
+  }, [activateConnection, applyHostTheme, fetchConnections]);
 
   const reloadMeta = useCallback(async () => {
     if (!connectionId) return;
@@ -334,6 +469,12 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ready,
       connectionId,
       connectionName,
+      availableConnections,
+      connectionsLoading,
+      connectingConnectionId,
+      connectError,
+      refreshConnections,
+      selectConnection,
       locale,
       t,
       isDark,
@@ -376,6 +517,12 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ready,
       connectionId,
       connectionName,
+      availableConnections,
+      connectionsLoading,
+      connectingConnectionId,
+      connectError,
+      refreshConnections,
+      selectConnection,
       locale,
       t,
       isDark,

@@ -4,7 +4,7 @@
   "id": "io.github.sav7ng.xxljob",
   "name": "XXL-JOB",
   "icon": "assets/plugin.svg",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "publisher": "sav7ng",
   "description": "XXL-JOB 2.4.0 (2.3.x/3.x compatible) distributed task scheduler console and MCP bridge inside DBX: Dashboard, Jobs, Live Logs, Executors, GLUE Code, Users, and release orchestration primitives.",
   "source": "https://github.com/sav7ng/dbx-plugin-xxl-job",
@@ -179,6 +179,38 @@
       }
     },
     {
+      "type": "command",
+      "id": "io.github.sav7ng.xxljob.open",
+      "label": "XXL-JOB",
+      "description": "Open the XXL-JOB Console workbench.",
+      "icon": "assets/plugin.svg",
+      "action": {
+        "type": "open-workbench",
+        "workbench": "io.github.sav7ng.xxljob.workbench",
+        "presentation": "tab",
+        "context": { "source": "shortcut" }
+      }
+    },
+    {
+      "type": "menus",
+      "id": "io.github.sav7ng.xxljob.menus",
+      "items": [
+        {
+          "location": "appToolbar",
+          "command": "io.github.sav7ng.xxljob.open",
+          "group": "navigation",
+          "order": 101,
+          "default_visible": true
+        },
+        {
+          "location": "commandPalette",
+          "command": "io.github.sav7ng.xxljob.open",
+          "group": "navigation",
+          "order": 101
+        }
+      ]
+    },
+    {
       "type": "mcp",
       "id": "io.github.sav7ng.xxljob.mcp",
       "description": "Expose XXL-JOB 2.4.0 scheduling operations and release orchestration primitives to built-in and external MCP clients.",
@@ -297,6 +329,10 @@
         "io.github.sav7ng.xxljob.workbench": {
           "label": "XXL-JOB 控制台",
           "description": "管理运行报表、任务、实时调度日志、执行器、GLUE 代码与用户。"
+        },
+        "io.github.sav7ng.xxljob.open": {
+          "label": "XXL-JOB",
+          "description": "打开 XXL-JOB 控制台工作台。"
         }
       }
     }

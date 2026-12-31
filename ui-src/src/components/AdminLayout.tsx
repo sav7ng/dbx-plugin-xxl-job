@@ -17,9 +17,11 @@ import {
 import type { MenuProps } from 'antd';
 import {
   ApiOutlined,
+  CheckOutlined,
   ClusterOutlined,
   DashboardOutlined,
   DesktopOutlined,
+  DownOutlined,
   FileTextOutlined,
   GithubOutlined,
   HomeOutlined,
@@ -33,6 +35,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { openExternalUrl } from '../bridge/dbx';
 import { useWorkbench, type ThemeMode } from '../context/WorkbenchContext';
 import { SPACE } from '../theme/theme';
+import { ConnectionPickerView } from './ConnectionPickerView';
 import { PinnedSidebarSection } from './PinnedSidebarSection';
 
 const { Header, Sider, Content } = Layout;
@@ -46,7 +49,13 @@ export const AdminLayout: React.FC = () => {
   const {
     t,
     locale,
+    connectionId,
     connectionName,
+    availableConnections,
+    connectionsLoading,
+    connectingConnectionId,
+    refreshConnections,
+    selectConnection,
     status,
     isDark,
     hostAppearance,
@@ -132,7 +141,69 @@ export const AdminLayout: React.FC = () => {
 
   const selectedRoute = location.pathname === '/' ? '/' : `/${location.pathname.split('/')[1]}`;
   const currentMeta = routeMeta[selectedRoute] || { group: t.appName, title: t.navDashboard };
-  const connBadgeStatus = status?.connected ? 'success' : status ? 'error' : 'processing';
+  const connBadgeStatus = !connectionId
+    ? (connectingConnectionId ? 'processing' : 'default')
+    : status?.connected ? 'success' : status ? 'error' : 'processing';
+  const pillLabel = connectionId
+    ? connectionName
+    : connectingConnectionId
+      ? (locale === 'en' ? 'Connecting...' : '正在连接...')
+      : (locale === 'en' ? 'Select Connection' : '选择连接');
+  const canSwitchConnection = availableConnections.length > 0 || Boolean(connectingConnectionId);
+  const connectionMenuItems: MenuProps['items'] = [
+    ...availableConnections.map((conn) => ({
+      key: conn.id,
+      disabled: Boolean(connectingConnectionId),
+      icon: <Badge status={conn.connected ? 'success' : 'default'} />,
+      label: (
+        <Flex align="center" justify="space-between" gap={12} style={{ minWidth: 168 }}>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {conn.name}
+          </span>
+          {conn.id === connectionId && (
+            <CheckOutlined style={{ fontSize: 11, color: token.colorPrimary }} />
+          )}
+        </Flex>
+      ),
+    })),
+    ...(availableConnections.length > 0 ? [{ type: 'divider' as const }] : []),
+    {
+      key: '__refresh__',
+      icon: <ReloadOutlined spin={connectionsLoading} />,
+      label: locale === 'en' ? 'Refresh connections' : '刷新连接列表',
+    },
+  ];
+  const connectionPill = (
+    <span
+      className="mono-text"
+      role={canSwitchConnection ? 'button' : undefined}
+      tabIndex={canSwitchConnection ? 0 : undefined}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        padding: '3px 10px',
+        borderRadius: 6,
+        background: 'var(--xj-bg-subcard)',
+        border: '1px solid var(--xj-border-subtle)',
+        fontSize: 12,
+        color: 'var(--xj-text-secondary)',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        minWidth: 0,
+        cursor: canSwitchConnection ? 'pointer' : 'default',
+      }}
+    >
+      <Badge status={connBadgeStatus} />
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        {pillLabel}
+      </span>
+      {canSwitchConnection && (
+        <DownOutlined style={{ fontSize: 9, opacity: 0.65, flexShrink: 0 }} />
+      )}
+    </span>
+  );
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -335,29 +406,27 @@ export const AdminLayout: React.FC = () => {
                 ]}
               />
               <Divider type="vertical" style={{ margin: 0, flexShrink: 0 }} />
-              <span
-                className="mono-text"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '3px 10px',
-                  borderRadius: 6,
-                  background: 'var(--xj-bg-subcard)',
-                  border: '1px solid var(--xj-border-subtle)',
-                  fontSize: 12,
-                  color: 'var(--xj-text-secondary)',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  minWidth: 0,
-                }}
-              >
-                <Badge status={connBadgeStatus} />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {connectionName}
-                </span>
-              </span>
+              {canSwitchConnection ? (
+                <Dropdown
+                  trigger={['click']}
+                  placement="bottomLeft"
+                  menu={{
+                    items: connectionMenuItems,
+                    selectedKeys: connectionId ? [connectionId] : [],
+                    onClick: ({ key }) => {
+                      if (key === '__refresh__') {
+                        void refreshConnections();
+                        return;
+                      }
+                      void selectConnection(String(key));
+                    },
+                  }}
+                >
+                  {connectionPill}
+                </Dropdown>
+              ) : (
+                connectionPill
+              )}
             </Flex>
 
             <Space size={SPACE.xs} style={{ flexShrink: 0 }}>
@@ -396,7 +465,7 @@ export const AdminLayout: React.FC = () => {
 
         <Content className="xj-content-canvas" style={{ padding: '20px 24px 28px' }}>
           <div style={{ maxWidth: 1440, margin: '0 auto' }}>
-            <Outlet />
+            {!connectionId ? <ConnectionPickerView /> : <Outlet key={connectionId} />}
           </div>
         </Content>
       </Layout>

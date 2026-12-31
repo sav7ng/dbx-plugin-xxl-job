@@ -7,7 +7,7 @@
   "source": "https://github.com/sav7ng/dbx-plugin-xxl-job",
   "homepage": "https://github.com/sav7ng/dbx-plugin-xxl-job",
   "license": "Apache-2.0",
-  "releaseNotes": "v0.1.3: Adopts the unified sav7ng DBX plugin family brand logo (Sculpted Ceramic × Concentric Halo Rim in Emerald Teal with a refined 270° active cron arc) across plugin.svg, connection.svg, and the sidebar header, and aligns README badges and the cross-plugin matrix. Includes all v0.1.2 features: sidebar Pin (置顶) for executors and jobs with per-connection persistence, global JobDetailDrawer / TriggerJobModal / LiveLogDrawer access, widened responsive workbench drawers, SWR Dashboard, Quartz 6/7-field visual CronEditor, and 27 MCP tools.",
+  "releaseNotes": "v0.1.4: Adds DBX global plugin shortcut support (command + appToolbar/commandPalette menus) so XXL-JOB appears in DBX Global Settings -> Displayed Plugins with zero new permissions. Launching from the shortcut bar automatically resolves and connects the active/last-used XXL-JOB instance (or displays a clean connection picker / setup guide), and the top-bar connection pill now supports quick in-workbench switching across instances.",
   "localizations": {
     "zh-CN": {
       "name": "XXL-JOB",
