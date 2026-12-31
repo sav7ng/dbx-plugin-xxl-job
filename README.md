@@ -10,7 +10,7 @@
 <a href="https://github.com/sav7ng/dbx-plugin-xxl-job/commits"><img alt="GitHub last commit" src="https://img.shields.io/github/last-commit/sav7ng/dbx-plugin-xxl-job.svg?style=flat-square" /></a>
 <a href="https://github.com/sav7ng/dbx-plugin-xxl-job/actions"><img alt="GitHub Workflow Status" src="https://img.shields.io/github/actions/workflow/status/sav7ng/dbx-plugin-xxl-job/ci.yml?branch=main&style=flat-square" /></a>
 <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/sav7ng/dbx-plugin-xxl-job.svg?style=flat-square" /></a>
-<img alt="XXL-JOB 2.4.0+" src="https://img.shields.io/badge/XXL--JOB-2.4.0%2B-1677ff?style=flat-square" />
+<img alt="XXL-JOB 2.4.0+" src="https://img.shields.io/badge/XXL--JOB-2.4.0%2B-0d9488?style=flat-square" />
 <img alt="MCP 27 Tools" src="https://img.shields.io/badge/MCP-27%20Tools-0ea5e9?style=flat-square" />
 <br />
 <a href="https://dbxio.com">DBX 官网</a> ·
@@ -132,7 +132,7 @@
 
 ## sav7ng DBX 插件矩阵
 
-`sav7ng` 出品的 DBX 插件遵循统一的设计与工程规范：**原生融合 DBX 浅/深色极简主题**、**纯 Go Native Sidecar 架构**、**最小权限分级的 MCP 工具集**，开箱即用并支持通过 AI 客户端跨插件联动编排，构建一站式研发协作与运维工作台。
+`sav7ng` 出品的 DBX 插件遵循统一的设计与工程规范：**统一的「珠白陶瓷 × 同心微距光边」家族视觉规范**、**原生融合 DBX 浅/深色极简主题**、**纯 Go Native Sidecar 架构**、**最小权限分级的 MCP 工具集**，开箱即用并支持通过 AI 客户端跨插件联动编排，构建一站式研发协作与运维工作台。
 
 | Logo | 插件 | 适用平台 | 核心能力 | MCP 工具 | 状态 |
 | :---: | :--- | :--- | :--- | :---: | :---: |
