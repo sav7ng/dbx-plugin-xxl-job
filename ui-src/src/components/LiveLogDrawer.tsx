@@ -128,7 +128,7 @@ export const LiveLogDrawer: React.FC<LiveLogDrawerProps> = ({ open, log, onClose
     <Drawer
       open={open}
       onClose={onClose}
-      width={780}
+      width="min(920px, 94vw)"
       destroyOnClose
       title={
         <Space wrap size={8}>

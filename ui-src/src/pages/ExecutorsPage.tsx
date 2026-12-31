@@ -16,6 +16,8 @@ import {
   DeleteOutlined,
   EditOutlined,
   PlusOutlined,
+  PushpinFilled,
+  PushpinOutlined,
   ScheduleOutlined,
   SearchOutlined,
 } from '@ant-design/icons';
@@ -39,6 +41,9 @@ export const ExecutorsPage: React.FC = () => {
     refreshTick,
     reloadMeta,
     setPendingJobFilter,
+    isPinned,
+    togglePin,
+    unpinItem,
   } = useWorkbench();
   const isEn = locale === 'en';
   const navigate = useNavigate();
@@ -124,6 +129,7 @@ export const ExecutorsPage: React.FC = () => {
   const handleDelete = async (id: number) => {
     try {
       await invokeRPC('xxljob/executors/delete', { connectionId, id });
+      unpinItem('executor', String(id));
       message.success(isEn ? 'Executor deleted' : '执行器已删除');
       void loadExecutors();
       void reloadMeta();
@@ -171,7 +177,7 @@ export const ExecutorsPage: React.FC = () => {
         rowKey="id"
         loading={loading}
         dataSource={items}
-        scroll={{ x: 1120 }}
+        scroll={{ x: 1160 }}
         pagination={{
           current: page,
           pageSize,
@@ -226,28 +232,49 @@ export const ExecutorsPage: React.FC = () => {
           },
           {
             title: t.actions,
-            width: 132,
+            width: 164,
             fixed: 'right',
-            render: (_, r) => (
-              <TableActionGroup>
-                <TableActionButton
-                  icon={<ScheduleOutlined />}
-                  tone="primary"
-                  tooltip={isEn ? 'View jobs' : '查看下属任务'}
-                  onClick={() => {
-                    setPendingJobFilter({ jobGroup: r.id });
-                    navigate('/jobs');
-                  }}
-                />
-                <TableActionButton icon={<EditOutlined />} tooltip={t.edit} onClick={() => openEdit(r)} />
-                <Popconfirm
-                  title={isEn ? `Delete executor ${r.title}?` : `确认删除执行器「${r.title}」？`}
-                  onConfirm={() => void handleDelete(r.id)}
-                >
-                  <TableActionButton icon={<DeleteOutlined />} tone="danger" tooltip={t.delete} />
-                </Popconfirm>
-              </TableActionGroup>
-            ),
+            render: (_, r) => {
+              const execPinned = isPinned('executor', String(r.id));
+              return (
+                <TableActionGroup>
+                  <TableActionButton
+                    icon={<ScheduleOutlined />}
+                    tone="primary"
+                    tooltip={isEn ? 'View jobs' : '查看下属任务'}
+                    onClick={() => {
+                      setPendingJobFilter({ jobGroup: r.id });
+                      navigate('/jobs');
+                    }}
+                  />
+                  <TableActionButton
+                    icon={execPinned ? <PushpinFilled /> : <PushpinOutlined />}
+                    tone={execPinned ? 'warning' : 'default'}
+                    tooltip={execPinned ? (isEn ? 'Unpin from sidebar' : '取消侧栏置顶') : (isEn ? 'Pin to sidebar' : '置顶到侧栏')}
+                    onClick={() => {
+                      const nowPinned = togglePin({
+                        kind: 'executor',
+                        key: String(r.id),
+                        label: r.title || r.appname || `#${r.id}`,
+                        subtitle: r.appname,
+                      });
+                      message.success(
+                        nowPinned
+                          ? (isEn ? `Pinned "${r.title}" to sidebar` : `已置顶执行器「${r.title}」`)
+                          : (isEn ? `Unpinned "${r.title}"` : `已取消置顶「${r.title}」`),
+                      );
+                    }}
+                  />
+                  <TableActionButton icon={<EditOutlined />} tooltip={t.edit} onClick={() => openEdit(r)} />
+                  <Popconfirm
+                    title={isEn ? `Delete executor ${r.title}?` : `确认删除执行器「${r.title}」？`}
+                    onConfirm={() => void handleDelete(r.id)}
+                  >
+                    <TableActionButton icon={<DeleteOutlined />} tone="danger" tooltip={t.delete} />
+                  </Popconfirm>
+                </TableActionGroup>
+              );
+            },
           },
         ]}
       />

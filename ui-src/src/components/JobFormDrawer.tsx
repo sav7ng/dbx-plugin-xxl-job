@@ -160,7 +160,7 @@ export const JobFormDrawer: React.FC<JobFormDrawerProps> = ({
     <Drawer
       open={open}
       title={title}
-      width={680}
+      width="min(800px, 92vw)"
       onClose={onClose}
       destroyOnClose
       extra={

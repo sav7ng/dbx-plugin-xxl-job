@@ -33,6 +33,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { openExternalUrl } from '../bridge/dbx';
 import { useWorkbench, type ThemeMode } from '../context/WorkbenchContext';
 import { SPACE } from '../theme/theme';
+import { PinnedSidebarSection } from './PinnedSidebarSection';
 
 const { Header, Sider, Content } = Layout;
 
@@ -51,6 +52,7 @@ export const AdminLayout: React.FC = () => {
     hostAppearance,
     themeMode,
     setThemeMode,
+    pinnedItems,
     triggerRefresh,
   } = useWorkbench();
 
@@ -199,6 +201,11 @@ export const AdminLayout: React.FC = () => {
               onClick={({ key }) => navigate(key)}
               style={{ borderRight: 0, marginTop: SPACE.xs, background: 'transparent' }}
             />
+            {pinnedItems.length > 0 && (
+              <div style={{ marginTop: 8, borderTop: '1px solid var(--xj-border-subtle)' }}>
+                <PinnedSidebarSection collapsed={collapsed} onExpandSidebar={() => setCollapsed(false)} />
+              </div>
+            )}
           </div>
           <div
             style={{

@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Button,
-  Descriptions,
-  Drawer,
   Input,
   Popconfirm,
   Select,
@@ -23,6 +21,8 @@ import {
   PauseCircleOutlined,
   PlayCircleOutlined,
   PlusOutlined,
+  PushpinFilled,
+  PushpinOutlined,
   RocketOutlined,
   SearchOutlined,
 } from '@ant-design/icons';
@@ -32,23 +32,16 @@ import { CopyableId } from '../components/CopyableId';
 import { FilterToolbar } from '../components/FilterToolbar';
 import { GlueCodeDrawer } from '../components/GlueCodeDrawer';
 import { JobFormDrawer } from '../components/JobFormDrawer';
-import { LiveLogDrawer } from '../components/LiveLogDrawer';
 import { NextTriggerPopover } from '../components/NextTriggerPopover';
 import { PageHeader } from '../components/PageHeader';
 import { TriggerStatusTag } from '../components/StatusTag';
 import { TableActionButton, TableActionGroup } from '../components/TableActionButton';
-import { TriggerJobModal } from '../components/TriggerJobModal';
 import { useWorkbench } from '../context/WorkbenchContext';
-import type { JobInfo, JobLog, PageResult } from '../types/xxljob';
-import { copyText } from '../bridge/dbx';
+import type { JobInfo, PageResult } from '../types/xxljob';
 import { describeSchedule } from '../utils/cronUtils';
 import { compareNumber, compareText } from '../utils/sort';
 import {
-  BLOCK_STRATEGIES,
   GLUE_TYPES,
-  MISFIRE_STRATEGIES,
-  ROUTE_STRATEGIES,
-  SCHEDULE_TYPES,
   formatEnumLabel,
 } from '../utils/xxljobEnums';
 
@@ -63,6 +56,11 @@ export const JobsPage: React.FC = () => {
     pendingJobFilter,
     setPendingJobFilter,
     setPendingLogFilter,
+    isPinned,
+    togglePin,
+    unpinItem,
+    openJobDetail,
+    openTriggerJob,
   } = useWorkbench();
   const isEn = locale === 'en';
   const navigate = useNavigate();
@@ -82,15 +80,15 @@ export const JobsPage: React.FC = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<'create' | 'edit' | 'clone'>('create');
   const [editingJob, setEditingJob] = useState<JobInfo | null>(null);
-  const [detailJob, setDetailJob] = useState<JobInfo | null>(null);
-  const [triggerJob, setTriggerJob] = useState<JobInfo | null>(null);
   const [glueJob, setGlueJob] = useState<JobInfo | null>(null);
-  const [liveLog, setLiveLog] = useState<JobLog | null>(null);
 
   useEffect(() => {
     if (!pendingJobFilter) return;
     if (typeof pendingJobFilter.jobGroup === 'number') setJobGroup(pendingJobFilter.jobGroup);
     if (typeof pendingJobFilter.triggerStatus === 'number') setTriggerStatus(pendingJobFilter.triggerStatus);
+    if (typeof pendingJobFilter.jobDesc === 'string') setJobDesc(pendingJobFilter.jobDesc);
+    if (typeof pendingJobFilter.executorHandler === 'string') setExecutorHandler(pendingJobFilter.executorHandler);
+    if (typeof pendingJobFilter.author === 'string') setAuthor(pendingJobFilter.author);
     setPage(1);
     setPendingJobFilter(null);
   }, [pendingJobFilter, setPendingJobFilter]);
@@ -140,6 +138,7 @@ export const JobsPage: React.FC = () => {
   const handleDelete = async (id: number) => {
     try {
       await invokeRPC('xxljob/jobs/delete', { connectionId, id });
+      unpinItem('job', String(id));
       message.success(isEn ? `Deleted #${id}` : `已删除任务 #${id}`);
       setSelectedRowKeys((prev) => prev.filter((k) => k !== id));
       void loadJobs();
@@ -276,7 +275,7 @@ export const JobsPage: React.FC = () => {
         rowKey="id"
         loading={loading}
         dataSource={items}
-        scroll={{ x: 1380 }}
+        scroll={{ x: 1430 }}
         rowSelection={{
           selectedRowKeys,
           onChange: setSelectedRowKeys,
@@ -327,7 +326,14 @@ export const JobsPage: React.FC = () => {
             render: (text: string, record) => (
               <Tooltip title={text}>
                 <a
-                  onClick={() => setDetailJob(record)}
+                  onClick={() =>
+                    openJobDetail({
+                      jobId: record.id,
+                      jobGroup: record.jobGroup,
+                      label: record.jobDesc,
+                      initialJob: record,
+                    })
+                  }
                   style={{
                     fontWeight: 500,
                     display: 'block',
@@ -434,84 +440,113 @@ export const JobsPage: React.FC = () => {
           {
             title: t.actions,
             key: 'actions',
-            width: 256,
+            width: 292,
             fixed: 'right',
-            render: (_, record) => (
-              <TableActionGroup>
-                <TableActionButton
-                  icon={<RocketOutlined />}
-                  tone="primary"
-                  tooltip={isEn ? 'Trigger once' : '执行一次'}
-                  onClick={() => setTriggerJob(record)}
-                />
-                <Popconfirm
-                  title={
-                    record.triggerStatus === 1
-                      ? (isEn ? `Stop job #${record.id}?` : `确认停止任务 #${record.id}？`)
-                      : (isEn ? `Start job #${record.id}?` : `确认启动任务 #${record.id}？`)
-                  }
-                  onConfirm={() => void handleToggleStatus(record)}
-                >
+            render: (_, record) => {
+              const jobPinned = isPinned('job', String(record.id));
+              return (
+                <TableActionGroup>
                   <TableActionButton
-                    icon={record.triggerStatus === 1 ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
-                    tone={record.triggerStatus === 1 ? 'warning' : 'success'}
-                    tooltip={record.triggerStatus === 1 ? (isEn ? 'Stop' : '停止') : (isEn ? 'Start' : '启动')}
-                  />
-                </Popconfirm>
-                <TableActionButton
-                  icon={<FileTextOutlined />}
-                  tooltip={isEn ? 'Logs' : '查询日志'}
-                  onClick={() => {
-                    setPendingLogFilter({ jobGroup: record.jobGroup, jobId: record.id });
-                    navigate('/logs');
-                  }}
-                />
-                <NextTriggerPopover
-                  scheduleType={record.scheduleType}
-                  scheduleConf={record.scheduleConf}
-                  title={`#${record.id}`}
-                  trigger={['click']}
-                  placement="left"
-                >
-                  <TableActionButton
-                    icon={<ClockCircleOutlined />}
-                    tooltip={isEn ? 'Next 5 trigger times' : '查看未来 5 次运行'}
-                  />
-                </NextTriggerPopover>
-                {record.glueType !== 'BEAN' && (
-                  <TableActionButton
-                    icon={<CodeOutlined />}
+                    icon={<RocketOutlined />}
                     tone="primary"
-                    tooltip={isEn ? 'GLUE Code' : 'GLUE 代码'}
-                    onClick={() => setGlueJob(record)}
+                    tooltip={isEn ? 'Trigger once' : '执行一次'}
+                    onClick={() =>
+                      openTriggerJob({
+                        jobId: record.id,
+                        jobGroup: record.jobGroup,
+                        label: record.jobDesc,
+                        initialJob: record,
+                      })
+                    }
                   />
-                )}
-                <TableActionButton
-                  icon={<EditOutlined />}
-                  tooltip={t.edit}
-                  onClick={() => {
-                    setFormMode('edit');
-                    setEditingJob(record);
-                    setFormOpen(true);
-                  }}
-                />
-                <TableActionButton
-                  icon={<CopyOutlined />}
-                  tooltip={isEn ? 'Clone' : '复制'}
-                  onClick={() => {
-                    setFormMode('clone');
-                    setEditingJob(record);
-                    setFormOpen(true);
-                  }}
-                />
-                <Popconfirm
-                  title={isEn ? `Delete job #${record.id}?` : `确认永久删除任务 #${record.id}？`}
-                  onConfirm={() => void handleDelete(record.id)}
-                >
-                  <TableActionButton icon={<DeleteOutlined />} tone="danger" tooltip={t.delete} />
-                </Popconfirm>
-              </TableActionGroup>
-            ),
+                  <TableActionButton
+                    icon={jobPinned ? <PushpinFilled /> : <PushpinOutlined />}
+                    tone={jobPinned ? 'warning' : 'default'}
+                    tooltip={jobPinned ? (isEn ? 'Unpin from sidebar' : '取消侧栏置顶') : (isEn ? 'Pin to sidebar' : '置顶到侧栏')}
+                    onClick={() => {
+                      const nowPinned = togglePin({
+                        kind: 'job',
+                        key: String(record.id),
+                        label: record.jobDesc || `#${record.id}`,
+                        jobGroup: record.jobGroup,
+                        subtitle: record.executorHandler || record.glueType,
+                      });
+                      message.success(
+                        nowPinned
+                          ? (isEn ? 'Pinned job to sidebar' : '已将任务置顶到侧栏')
+                          : (isEn ? 'Unpinned job' : '已取消置顶'),
+                      );
+                    }}
+                  />
+                  <Popconfirm
+                    title={
+                      record.triggerStatus === 1
+                        ? (isEn ? `Stop job #${record.id}?` : `确认停止任务 #${record.id}？`)
+                        : (isEn ? `Start job #${record.id}?` : `确认启动任务 #${record.id}？`)
+                    }
+                    onConfirm={() => void handleToggleStatus(record)}
+                  >
+                    <TableActionButton
+                      icon={record.triggerStatus === 1 ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
+                      tone={record.triggerStatus === 1 ? 'warning' : 'success'}
+                      tooltip={record.triggerStatus === 1 ? (isEn ? 'Stop' : '停止') : (isEn ? 'Start' : '启动')}
+                    />
+                  </Popconfirm>
+                  <TableActionButton
+                    icon={<FileTextOutlined />}
+                    tooltip={isEn ? 'Logs' : '查询日志'}
+                    onClick={() => {
+                      setPendingLogFilter({ jobGroup: record.jobGroup, jobId: record.id });
+                      navigate('/logs');
+                    }}
+                  />
+                  <NextTriggerPopover
+                    scheduleType={record.scheduleType}
+                    scheduleConf={record.scheduleConf}
+                    title={`#${record.id}`}
+                    trigger={['click']}
+                    placement="left"
+                  >
+                    <TableActionButton
+                      icon={<ClockCircleOutlined />}
+                      tooltip={isEn ? 'Next 5 trigger times' : '查看未来 5 次运行'}
+                    />
+                  </NextTriggerPopover>
+                  {record.glueType !== 'BEAN' && (
+                    <TableActionButton
+                      icon={<CodeOutlined />}
+                      tone="primary"
+                      tooltip={isEn ? 'GLUE Code' : 'GLUE 代码'}
+                      onClick={() => setGlueJob(record)}
+                    />
+                  )}
+                  <TableActionButton
+                    icon={<EditOutlined />}
+                    tooltip={t.edit}
+                    onClick={() => {
+                      setFormMode('edit');
+                      setEditingJob(record);
+                      setFormOpen(true);
+                    }}
+                  />
+                  <TableActionButton
+                    icon={<CopyOutlined />}
+                    tooltip={isEn ? 'Clone' : '复制'}
+                    onClick={() => {
+                      setFormMode('clone');
+                      setEditingJob(record);
+                      setFormOpen(true);
+                    }}
+                  />
+                  <Popconfirm
+                    title={isEn ? `Delete job #${record.id}?` : `确认永久删除任务 #${record.id}？`}
+                    onConfirm={() => void handleDelete(record.id)}
+                  >
+                    <TableActionButton icon={<DeleteOutlined />} tone="danger" tooltip={t.delete} />
+                  </Popconfirm>
+                </TableActionGroup>
+              );
+            },
           },
         ]}
       />
@@ -525,184 +560,12 @@ export const JobsPage: React.FC = () => {
         onSaved={() => void loadJobs()}
       />
 
-      <TriggerJobModal
-        open={Boolean(triggerJob)}
-        job={triggerJob}
-        onClose={() => setTriggerJob(null)}
-        onTriggered={(openedLog) => {
-          if (openedLog) setLiveLog(openedLog);
-        }}
-      />
-
       <GlueCodeDrawer
         open={Boolean(glueJob)}
         job={glueJob}
         onClose={() => setGlueJob(null)}
         onSaved={() => void loadJobs()}
       />
-
-      <LiveLogDrawer
-        open={Boolean(liveLog)}
-        log={liveLog}
-        onClose={() => setLiveLog(null)}
-      />
-
-      <Drawer
-        open={Boolean(detailJob)}
-        onClose={() => setDetailJob(null)}
-        width={680}
-        title={detailJob ? `#${detailJob.id} ${detailJob.jobDesc}` : ''}
-        extra={
-          detailJob && (
-            <Space>
-              <Button icon={<RocketOutlined />} onClick={() => { setTriggerJob(detailJob); }}>
-                {isEn ? 'Trigger' : '执行一次'}
-              </Button>
-              <Button
-                type="primary"
-                icon={<EditOutlined />}
-                onClick={() => {
-                  setFormMode('edit');
-                  setEditingJob(detailJob);
-                  setDetailJob(null);
-                  setFormOpen(true);
-                }}
-              >
-                {t.edit}
-              </Button>
-            </Space>
-          )
-        }
-      >
-        {detailJob && (
-          <Descriptions
-            bordered
-            size="small"
-            column={2}
-            className={`xj-detail-descriptions${isEn ? ' xj-detail-descriptions--en' : ''}`}
-          >
-            <Descriptions.Item label="ID">
-              <CopyableId id={detailJob.id} />
-            </Descriptions.Item>
-            <Descriptions.Item label={t.status}>
-              <TriggerStatusTag status={detailJob.triggerStatus} locale={locale} />
-            </Descriptions.Item>
-            <Descriptions.Item label={t.executor}>
-              {(() => {
-                const exec = executorMap[detailJob.jobGroup];
-                if (!exec) return `#${detailJob.jobGroup}`;
-                return (
-                  <Space direction="vertical" size={0}>
-                    <span>{exec.title}</span>
-                    {exec.appname && (
-                      <Typography.Text type="secondary" className="mono-text" style={{ fontSize: 11.5 }}>
-                        {exec.appname}
-                      </Typography.Text>
-                    )}
-                  </Space>
-                );
-              })()}
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Author' : '负责人'}>
-              {detailJob.author || '-'}
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Schedule Type' : '调度类型'}>
-              {formatEnumLabel(SCHEDULE_TYPES, detailJob.scheduleType, locale)}
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Run Mode' : '运行模式'}>
-              {formatEnumLabel(GLUE_TYPES, detailJob.glueType, locale)}
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Schedule Conf' : '调度配置'} span={2}>
-              <Space direction="vertical" size={4} style={{ width: '100%' }}>
-                <Space wrap size={8}>
-                  <span className="mono-text" style={{ fontWeight: 600 }}>{detailJob.scheduleConf || '-'}</span>
-                  {detailJob.scheduleConf && (
-                    <Button
-                      type="text"
-                      size="small"
-                      icon={<CopyOutlined />}
-                      onClick={() =>
-                        void copyText(detailJob.scheduleConf).then(
-                          (ok) => ok && message.success(isEn ? 'Copied expression' : '已复制调度配置'),
-                        )
-                      }
-                    />
-                  )}
-                  {detailJob.scheduleType !== 'NONE' && detailJob.scheduleConf && (
-                    <NextTriggerPopover
-                      scheduleType={detailJob.scheduleType}
-                      scheduleConf={detailJob.scheduleConf}
-                      title={`#${detailJob.id}`}
-                      trigger={['click']}
-                      placement="bottomLeft"
-                    >
-                      <Button size="small" icon={<ClockCircleOutlined />}>
-                        {isEn ? 'Next 5 runs' : '预览未来 5 次'}
-                      </Button>
-                    </NextTriggerPopover>
-                  )}
-                </Space>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {describeSchedule(detailJob.scheduleType, detailJob.scheduleConf, locale)}
-                </Typography.Text>
-              </Space>
-            </Descriptions.Item>
-            <Descriptions.Item label="JobHandler" span={2}>
-              {detailJob.executorHandler ? (
-                <Space size={6} style={{ alignItems: 'flex-start' }}>
-                  <span className="mono-text" style={{ overflowWrap: 'anywhere' }}>
-                    {detailJob.executorHandler}
-                  </span>
-                  <Button
-                    type="text"
-                    size="small"
-                    icon={<CopyOutlined />}
-                    aria-label={isEn ? 'Copy JobHandler' : '复制 JobHandler'}
-                    onClick={() =>
-                      void copyText(detailJob.executorHandler).then(
-                        (ok) => ok && message.success(isEn ? 'Copied JobHandler' : '已复制 JobHandler'),
-                      )
-                    }
-                  />
-                </Space>
-              ) : (
-                '-'
-              )}
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Route Strategy' : '路由策略'}>
-              {formatEnumLabel(ROUTE_STRATEGIES, detailJob.executorRouteStrategy, locale)}
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Block Strategy' : '阻塞策略'}>
-              {formatEnumLabel(BLOCK_STRATEGIES, detailJob.executorBlockStrategy, locale)}
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Misfire Strategy' : '过期策略'}>
-              {formatEnumLabel(MISFIRE_STRATEGIES, detailJob.misfireStrategy, locale)}
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Timeout / Retry' : '超时 / 重试'}>
-              <span className="tabular-nums">{`${detailJob.executorTimeout}s / ${detailJob.executorFailRetryCount}`}</span>
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Child Job IDs' : '子任务 ID'} span={2}>
-              <span className="mono-text">{detailJob.childJobId || '-'}</span>
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Alarm Email' : '报警邮件'} span={2}>
-              {detailJob.alarmEmail || '-'}
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Task Parameter' : '任务参数'} span={2}>
-              {detailJob.executorParam ? (
-                <pre className="mono-text xj-detail-param-box">{detailJob.executorParam}</pre>
-              ) : (
-                '-'
-              )}
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Added At' : '创建时间'}>
-              <span className="tabular-nums">{detailJob.addTime || '-'}</span>
-            </Descriptions.Item>
-            <Descriptions.Item label={isEn ? 'Updated At' : '更新时间'}>
-              <span className="tabular-nums">{detailJob.updateTime || '-'}</span>
-            </Descriptions.Item>
-          </Descriptions>
-        )}
-      </Drawer>
     </Space>
   );
 };

@@ -962,4 +962,264 @@ body,
   .xj-trend-series {
     transition: none;
   }
+  .xj-pin-collapsed-btn,
+  .xj-pin-micro-btn,
+  .xj-pin-actions,
+  .xj-exec-tile-pin {
+    transition: none;
+  }
+}
+
+/* Sidebar Pinned Executors & Jobs Section */
+.xj-pin-collapsed-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.xj-pin-collapsed-btn:hover {
+  background: var(--xj-bg-muted);
+}
+
+.xj-pin-collapsed-btn:active {
+  transform: scale(0.96);
+}
+
+.xj-pin-section {
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+}
+
+.xj-pin-panel-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 16px 6px;
+  border: none;
+  background: transparent;
+  color: var(--xj-text-tertiary);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 140ms ease;
+}
+
+.xj-pin-panel-header:hover {
+  color: var(--xj-text-primary);
+}
+
+.xj-pin-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.xj-pin-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+
+:root[data-xj-theme='dark'] .xj-pin-count-pill {
+  background: rgba(251, 191, 36, 0.2);
+  color: #fcd34d;
+}
+
+.xj-pin-body {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 2px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.xj-pin-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 6px;
+  padding: 2px 6px 2px 8px;
+  transition: background-color 140ms ease;
+}
+
+.xj-pin-row:hover {
+  background: var(--xj-bg-muted);
+}
+
+.xj-pin-link {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 3px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--xj-text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.xj-pin-row:hover .xj-pin-link {
+  color: var(--xj-text-primary);
+}
+
+.xj-pin-icon {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.xj-pin-icon--executor {
+  color: #3b82f6;
+}
+
+:root[data-xj-theme='dark'] .xj-pin-icon--executor {
+  color: #60a5fa;
+}
+
+.xj-pin-icon--job {
+  color: #d97706;
+}
+
+:root[data-xj-theme='dark'] .xj-pin-icon--job {
+  color: #fbbf24;
+}
+
+.xj-pin-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.xj-pin-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  flex-shrink: 0;
+  transition: opacity 140ms ease;
+}
+
+.xj-pin-row:hover .xj-pin-actions,
+.xj-pin-row:focus-within .xj-pin-actions {
+  opacity: 1;
+}
+
+.xj-pin-micro-btn {
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--xj-text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.xj-pin-micro-btn:active {
+  transform: scale(0.94);
+}
+
+.xj-pin-micro-btn--run:hover {
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+}
+
+:root[data-xj-theme='dark'] .xj-pin-micro-btn--run:hover {
+  color: #34d399;
+}
+
+.xj-pin-micro-btn--log:hover {
+  background: rgba(59, 130, 246, 0.15);
+  color: #2563eb;
+}
+
+:root[data-xj-theme='dark'] .xj-pin-micro-btn--log:hover {
+  color: #60a5fa;
+}
+
+.xj-pin-micro-btn--danger:hover {
+  background: rgba(239, 68, 68, 0.14);
+  color: #dc2626;
+}
+
+:root[data-xj-theme='dark'] .xj-pin-micro-btn--danger:hover {
+  color: #f87171;
+}
+
+/* Dashboard Executor Tile Pin Button */
+.xj-exec-tile-pin {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--xj-text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  opacity: 0;
+  z-index: 2;
+  transition: opacity 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.xj-exec-tile:hover .xj-exec-tile-pin,
+.xj-exec-tile:focus-within .xj-exec-tile-pin,
+.xj-exec-tile-pin--active {
+  opacity: 1;
+}
+
+.xj-exec-tile:hover .xj-exec-tile-icon,
+.xj-exec-tile:focus-within .xj-exec-tile-icon,
+.xj-exec-tile--pinned .xj-exec-tile-icon {
+  opacity: 0;
+}
+
+.xj-exec-tile-pin:hover {
+  background: rgba(148, 163, 184, 0.22);
+  color: var(--xj-text-primary);
+}
+
+.xj-exec-tile-pin--active {
+  color: #d97706;
+}
+
+:root[data-xj-theme='dark'] .xj-exec-tile-pin--active {
+  color: #fbbf24;
 }

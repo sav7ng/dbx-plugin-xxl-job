@@ -6,6 +6,10 @@ import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
 import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from './components/AdminLayout';
+import { JobDetailDrawer } from './components/JobDetailDrawer';
+import { JobFormDrawer } from './components/JobFormDrawer';
+import { LiveLogDrawer } from './components/LiveLogDrawer';
+import { TriggerJobModal } from './components/TriggerJobModal';
 import { WorkbenchProvider, useWorkbench } from './context/WorkbenchContext';
 import { ConnectionMcpPage } from './pages/ConnectionMcpPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -16,7 +20,24 @@ import { UsersPage } from './pages/UsersPage';
 import { buildAdminTheme } from './theme/theme';
 
 const ThemedShell: React.FC = () => {
-  const { locale, isDark, themeMode, themeTokens } = useWorkbench();
+  const {
+    locale,
+    isDark,
+    themeMode,
+    themeTokens,
+    detailTarget,
+    closeJobDetail,
+    triggerTarget,
+    openTriggerJob,
+    closeTriggerJob,
+    liveLogTarget,
+    openLiveLog,
+    closeLiveLog,
+    editJobTarget,
+    openEditJob,
+    closeEditJob,
+    triggerRefresh,
+  } = useWorkbench();
   const antdTheme = useMemo(
     () => buildAdminTheme(isDark, themeMode === 'auto' ? themeTokens : undefined),
     [isDark, themeMode, themeTokens],
@@ -40,6 +61,41 @@ const ThemedShell: React.FC = () => {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
+          <JobDetailDrawer
+            open={Boolean(detailTarget)}
+            target={detailTarget}
+            onClose={closeJobDetail}
+            onTrigger={(job) =>
+              openTriggerJob({
+                jobId: job.id,
+                jobGroup: job.jobGroup,
+                label: job.jobDesc,
+                initialJob: job,
+              })
+            }
+            onEdit={(job) => openEditJob(job)}
+          />
+          <TriggerJobModal
+            open={Boolean(triggerTarget)}
+            target={triggerTarget}
+            onClose={closeTriggerJob}
+            onTriggered={(openedLog) => {
+              if (openedLog) openLiveLog(openedLog);
+            }}
+          />
+          <LiveLogDrawer
+            open={Boolean(liveLogTarget)}
+            log={liveLogTarget}
+            onClose={closeLiveLog}
+            onKilled={triggerRefresh}
+          />
+          <JobFormDrawer
+            open={Boolean(editJobTarget)}
+            mode="edit"
+            initialJob={editJobTarget}
+            onClose={closeEditJob}
+            onSaved={triggerRefresh}
+          />
         </MemoryRouter>
       </AntdApp>
     </ConfigProvider>

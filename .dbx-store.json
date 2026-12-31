@@ -7,7 +7,7 @@
   "source": "https://github.com/sav7ng/dbx-plugin-xxl-job",
   "homepage": "https://github.com/sav7ng/dbx-plugin-xxl-job",
   "license": "Apache-2.0",
-  "releaseNotes": "v0.1.1: Upgrades the Dashboard Daily Trigger Trend chart to a zero-dependency smooth monotone SVG area line chart with light/dark theme adaptation, interactive crosshair & floating tooltip, series legend highlighting, and single-day/7d/30d support. Includes the full XXL-JOB 2.4.0 (2.3.x/3.x compatible) Go Sidecar, React 18 + Ant Design 5 workbench (SWR Dashboard, Kuboard-style executor grid, Quartz 6/7-field Cron editor & cached next-run tips, bounded xxl_job_log queries, live log tailing, SafeHtml), and 27 MCP tools across 6 toolsets including 4 release orchestration primitives.",
+  "releaseNotes": "v0.1.2: Adds sidebar Pin (置顶) support for executors and jobs with per-connection persistence, collapsible sidebar panel (plus collapsed badge quick-expand), Dashboard executor tile hover pin, Jobs/Executors row pin actions, and global JobDetailDrawer / TriggerJobModal / LiveLogDrawer / edit access from any page. Also widens all workbench drawers (JobDetail, JobForm, GlueCode, LiveLog) with responsive viewport caps for more comfortable reading and operation.",
   "localizations": {
     "zh-CN": {
       "name": "XXL-JOB",

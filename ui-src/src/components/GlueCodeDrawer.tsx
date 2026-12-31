@@ -66,7 +66,7 @@ export const GlueCodeDrawer: React.FC<GlueCodeDrawerProps> = ({ open, job, onClo
     <Drawer
       open={open}
       onClose={onClose}
-      width={760}
+      width="min(900px, 94vw)"
       destroyOnClose
       title={
         <Space>

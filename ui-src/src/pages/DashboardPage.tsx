@@ -23,6 +23,8 @@ import {
   FileTextOutlined,
   PlayCircleOutlined,
   PlusOutlined,
+  PushpinFilled,
+  PushpinOutlined,
   ReloadOutlined,
   ScheduleOutlined,
   StopOutlined,
@@ -76,6 +78,8 @@ export const DashboardPage: React.FC = () => {
     executorMap,
     setPendingJobFilter,
     setPendingLogFilter,
+    isPinned,
+    togglePin,
     triggerRefresh,
     remember,
     recall,
@@ -627,9 +631,14 @@ export const DashboardPage: React.FC = () => {
             <div className="xj-executor-grid">
               {filtered.map((g) => {
                 const online = g.onlineCount > 0;
+                const execPinned = isPinned('executor', String(g.id));
                 const nodes = g.registryList || [];
                 const previewNodes = nodes.slice(0, 8);
                 const extraCount = nodes.length - previewNodes.length;
+                const openExecutorJobs = () => {
+                  setPendingJobFilter({ jobGroup: g.id });
+                  navigate('/jobs');
+                };
                 const tooltipContent = (
                   <div style={{ fontSize: 12, lineHeight: 1.5, maxWidth: 320 }}>
                     <div style={{ fontWeight: 600 }}>{`${g.title} (#${g.id})`}</div>
@@ -652,15 +661,48 @@ export const DashboardPage: React.FC = () => {
 
                 return (
                   <Tooltip key={g.id} title={tooltipContent} mouseEnterDelay={0.25}>
-                    <button
-                      type="button"
-                      className={`xj-exec-tile ${online ? 'xj-exec-tile--online' : 'xj-exec-tile--offline'}`}
-                      onClick={() => {
-                        setPendingJobFilter({ jobGroup: g.id });
-                        navigate('/jobs');
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      className={`xj-exec-tile ${online ? 'xj-exec-tile--online' : 'xj-exec-tile--offline'}${execPinned ? ' xj-exec-tile--pinned' : ''}`}
+                      onClick={openExecutorJobs}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openExecutorJobs();
+                        }
                       }}
                     >
                       <ClusterOutlined className="xj-exec-tile-icon" />
+                      <Tooltip
+                        title={
+                          execPinned
+                            ? (isEn ? 'Unpin from sidebar' : '取消侧栏置顶')
+                            : (isEn ? 'Pin to sidebar' : '置顶到侧栏')
+                        }
+                      >
+                        <button
+                          type="button"
+                          className={`xj-exec-tile-pin${execPinned ? ' xj-exec-tile-pin--active' : ''}`}
+                          aria-label={execPinned ? `Unpin ${g.title}` : `Pin ${g.title}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const nowPinned = togglePin({
+                              kind: 'executor',
+                              key: String(g.id),
+                              label: g.title || g.appname || `#${g.id}`,
+                              subtitle: g.appname,
+                            });
+                            message.success(
+                              nowPinned
+                                ? (isEn ? `Pinned "${g.title}" to sidebar` : `已置顶执行器「${g.title}」`)
+                                : (isEn ? `Unpinned "${g.title}"` : `已取消置顶「${g.title}」`),
+                            );
+                          }}
+                        >
+                          {execPinned ? <PushpinFilled /> : <PushpinOutlined />}
+                        </button>
+                      </Tooltip>
                       <div className="xj-exec-tile-title">{g.title}</div>
                       <div className="xj-exec-tile-metrics tabular-nums">
                         <span>
@@ -674,7 +716,7 @@ export const DashboardPage: React.FC = () => {
                         </span>
                       </div>
                       <div className="xj-exec-tile-appname mono-text">{g.appname}</div>
-                    </button>
+                    </div>
                   </Tooltip>
                 );
               })}
